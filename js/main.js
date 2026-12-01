@@ -283,6 +283,18 @@ function renderEvents() {
     const shortDate = ev => { const d = parseDate(ev.date); return `${d.getDate()} ${MOIS[d.getMonth()]}`; };
 
     // Accueil : les 3 prochaines dates
+    // Accueil : petit rappel « billetterie » discret en haut, pour la prochaine date qui en a une
+    const heroBadge = document.querySelector('.hero-badge');
+    const avecBillet = upcoming.find(ev => ev.billetterie);
+    if (heroBadge && avecBillet && !document.getElementById('heroTicket')) {
+        heroBadge.insertAdjacentHTML('afterend', `
+            <a id="heroTicket" class="hero-ticket" href="${avecBillet.billetterie}" target="_blank" rel="noopener">
+                <i class="fas fa-ticket"></i>
+                <span class="hero-ticket-txt"><strong>${shortDate(avecBillet)}</strong> · <span class="hero-ticket-long">${avecBillet.titre}</span><span class="hero-ticket-short">${avecBillet.titre.split(' – ').pop()}</span></span>
+                <span class="hero-ticket-go">Réserver <i class="fas fa-arrow-right"></i></span>
+            </a>`);
+    }
+
     const home = document.getElementById('nextEvents');
     if (home) {
         home.innerHTML = upcoming.length

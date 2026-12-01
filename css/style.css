@@ -991,3 +991,30 @@ html.parade-full-lock .noel-snow { display: none; }
 .event-ticket:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--red-sh); color: #fff; }
 .event-ticket:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--red-sh); }
 .event-tags .event-ticket { margin-top: 0; }
+
+/* accueil : rappel billetterie discret sous les pastilles du haut */
+.hero-ticket {
+    display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; margin: 10px auto 0;
+    padding: 6px 8px 6px 14px; border-radius: 999px; font-size: .8rem; color: var(--on-dark-mid); text-decoration: none;
+    background: rgba(255, 244, 241, .05); border: 1px dashed rgba(255, 244, 241, .22);
+    transition: background .2s, border-color .2s, color .2s;
+}
+.hero-ticket > i { color: var(--red-hi); }
+.hero-ticket strong { color: var(--on-dark); font-weight: 600; }
+.hero-ticket-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hero-ticket-go {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+    background: rgba(227, 19, 31, .22); color: #fff; font-weight: 600;
+}
+.hero-ticket-go i { font-size: .75em; transition: transform .2s; }
+.hero-ticket:hover { background: rgba(255, 244, 241, .1); border-color: rgba(255, 90, 99, .55); color: var(--on-dark); }
+.hero-ticket:hover .hero-ticket-go { background: var(--red); }
+.hero-ticket:hover .hero-ticket-go i { transform: translateX(2px); }
+.hero-ticket-short { display: none; }
+@media (max-width: 560px) {
+    .hero-ticket { font-size: .76rem; gap: 7px; padding: 5px 6px 5px 12px; }
+    .hero-ticket > i, .hero-ticket-go i { display: none; }
+    .hero-ticket-go { padding: 4px 10px; }
+    .hero-ticket-long { display: none; }
+    .hero-ticket-short { display: inline; }
+}
