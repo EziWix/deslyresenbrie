@@ -8,6 +8,7 @@
    - date  : "AAAA-MM-JJ" (les dates passées basculent toutes seules dans "Déjà joué")
    - heure, lieu, ville, type : texte libre
    - lien  : facultatif (billetterie, page Facebook de l'événement…)
+   - billetterie : facultatif, lien de réservation (affiche un bouton « Billetterie » tant que la date n'est pas passée)
    - aConfirmer : true pour afficher l'étiquette « À confirmer »
 */
 const EVENTS = [
@@ -20,7 +21,7 @@ const EVENTS = [
     { date: "2026-12-05", titre: "Téléthon", ville: "Boissy-le-Châtel", type: "Marching band" },
     { date: "2026-12-19", heure: "En soirée", titre: "Concert", ville: "Trélou-sur-Marne (02)", type: "Harmonie" },
     { date: "2027-01-17", heure: "16h00", titre: "Concert du Jour de l'An", lieu: "La Sucrerie", ville: "Coulommiers", type: "Harmonie" },
-    { date: "2027-03-21", titre: "Concert caritatif", ville: "Pontault-Combault", type: "Harmonie" },
+    { date: "2027-03-21", titre: "Concert caritatif", ville: "Pontault-Combault", type: "Harmonie", billetterie: "https://my.weezevent.com/la-symphonie-du-grand-ecran" },
     { date: "2027-11-14", titre: "Rencontre FM77", ville: "Vaires-sur-Marne", type: "Harmonie" }
 ];
 

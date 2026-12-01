@@ -186,6 +186,8 @@ function parseDate(str) {
     return new Date(y, m - 1, d);
 }
 
+const ticketHTML = ev => ev.billetterie ? `<a class="event-ticket" href="${ev.billetterie}" target="_blank" rel="noopener"><i class="fas fa-ticket"></i> Billetterie</a>` : '';
+
 function eventHTML(ev, past, isNext) {
     const d = parseDate(ev.date);
     const lieu = [ev.lieu, ev.ville].filter(Boolean).join(', ');
@@ -209,6 +211,7 @@ function eventHTML(ev, past, isNext) {
                 ${isNext ? '<span class="event-tag" style="background:var(--red);color:#fff"><i class="fas fa-bolt"></i> Prochain</span>' : ''}
                 ${ev.type ? `<span class="event-tag">${ev.type}</span>` : ''}
                 ${ev.aConfirmer && !past ? '<span class="event-tag event-tbc"><i class="fas fa-circle-question"></i> À confirmer</span>' : ''}
+                ${past ? '' : ticketHTML(ev)}
             </div>
         </article>`;
 }
@@ -238,6 +241,7 @@ function agendaItemHTML(ev, past) {
                 <h4>${titre}${ev.aConfirmer && !past ? ' <span class="event-tag event-tbc"><i class="fas fa-circle-question"></i> À confirmer</span>' : ''}</h4>
                 ${lieu ? `<p><i class="fas fa-location-dot"></i>${lieu}</p>` : ''}
                 ${ev.heure ? `<p><i class="fas fa-clock"></i>${ev.heure}</p>` : ''}
+                ${past ? '' : ticketHTML(ev)}
             </div>
         </article>`;
 }
