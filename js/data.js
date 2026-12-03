@@ -20,7 +20,7 @@ const EVENTS = [
     { date: "2026-12-04", titre: "Illuminations", ville: "La Ferté-sous-Jouarre", type: "Marching band" },
     { date: "2026-12-05", titre: "Prestation du marching band", ville: "Jouarre", type: "Marching band" },
     { date: "2026-12-19", heure: "En soirée", titre: "Concert", ville: "Trélou-sur-Marne (02)", type: "Harmonie" },
-    { date: "2027-01-17", heure: "16h00", titre: "Concert du Jour de l'An", lieu: "La Sucrerie", ville: "Coulommiers", type: "Harmonie" },
+    { date: "2027-01-17", heure: "16h00", titre: "Concert du Nouvel An", lieu: "La Sucrerie", ville: "Coulommiers", type: "Harmonie", billetterie: "https://www.helloasso.com/associations/orchestre-d-harmonie-de-coulommiers/evenements/concert-du-nouvel-an-17-janvier-2027-a-16h00-2" },
     { date: "2027-03-21", heure: "15h00", titre: "Concert caritatif – La Symphonie du Grand Écran", lieu: "Salle Les Passerelles", ville: "Pontault-Combault", type: "Harmonie", billetterie: "https://my.weezevent.com/la-symphonie-du-grand-ecran" },
     { date: "2027-11-14", titre: "Rencontre FM77", ville: "Vaires-sur-Marne", type: "Harmonie" }
 ];
