@@ -1031,3 +1031,32 @@ html.parade-full-lock .noel-snow { display: none; }
 .members-todo li { position: relative; padding-left: 26px; }
 .members-todo li::before { content: "\f0c8"; font-family: "Font Awesome 6 Free"; font-weight: 400; position: absolute; left: 0; top: 1px; color: var(--red); }
 .members-table tr.members-break td { text-align: center; font-size: .74rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); background: var(--cream); padding: 8px; }
+
+/* espace membres : édition du planning (mode éditeur) */
+.bloc-editable { position: relative; }
+.bloc-modifier { position: absolute; top: 14px; right: 14px; padding: 6px 12px; font-size: .82rem; z-index: 1; }
+.members-alert.bloc-editable { padding-right: 130px; }
+.members-alert .bloc-corps { flex: 1; min-width: 0; }
+.bloc-edition { border-color: var(--red); }
+.ed-aide { color: var(--muted); font-size: .88rem; margin: -6px 0 12px; }
+.ed-table { min-width: 720px; }
+.ed-table td { padding: 6px; vertical-align: middle; }
+.ed-input { width: 100%; min-width: 92px; font: inherit; font-size: .9rem; padding: 7px 9px; border: 2px solid var(--line); border-radius: 10px; background: var(--cream); color: var(--text); }
+.ed-input.ed-large { min-width: 170px; }
+.ed-input[type="date"] { min-width: 140px; }
+.ed-input:focus { outline: none; border-color: var(--red); background: #fff; }
+.ed-check { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.ed-actions { white-space: nowrap; text-align: right; }
+.ed-btn { border: 0; background: transparent; color: var(--muted); padding: 6px 8px; border-radius: 8px; cursor: pointer; font: inherit; font-size: .85rem; }
+.ed-btn:hover { background: var(--cream-2); color: var(--text); }
+.ed-suppr:hover, .ed-suppr.arme { color: #fff; background: var(--red); }
+.ed-table tr.ed-passe .ed-input { opacity: .5; }
+.ed-barre { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+.ed-espace { flex: 1; }
+.ed-statut { margin-top: 10px; font-size: .9rem; color: var(--muted); }
+.ed-statut.erreur { color: var(--red); font-weight: 600; }
+.ed-statut.ok { color: #2e7d4f; font-weight: 600; }
+@media (max-width: 600px) {
+    .bloc-modifier { position: static; margin-bottom: 12px; }
+    .members-alert.bloc-editable { padding-right: 24px; flex-wrap: wrap; }
+}

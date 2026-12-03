@@ -58,6 +58,9 @@
 
         // Partitions (liste + dépôt éditeur) : voir js/partitions.js
         window.DLBPartitions?.init(content);
+
+        // Planning modifiable (répétitions, dates, infos pratiques) : voir js/membres-planning.js
+        window.DLBPlanning?.init(content);
     }
 
     // Déjà connecté pendant cette session : la clé est gardée jusqu'à la fermeture de l'onglet

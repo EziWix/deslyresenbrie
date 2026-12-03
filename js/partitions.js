@@ -834,6 +834,7 @@ window.DLBPartitions = (() => {
     }
 
     function enableEditing() {
+        window.DLBPlanning?.editeur(write);
         root.querySelectorAll('.partitions').forEach(box => {
             if (box.querySelector('.part-drop')) return;
             box.querySelector('.part-tools').insertAdjacentHTML('afterend', dropzoneHTML());
@@ -867,7 +868,7 @@ window.DLBPartitions = (() => {
             render(box);
         });
         const bar = root.querySelector('.editor-bar');
-        bar.innerHTML = `<span><i class="fas fa-pen-to-square"></i> <strong>Mode éditeur activé</strong> : vous pouvez déposer, classer et supprimer des partitions.</span>
+        bar.innerHTML = `<span><i class="fas fa-pen-to-square"></i> <strong>Mode éditeur activé</strong> : modifiez le planning et les répétitions (boutons « Modifier »), et déposez, classez ou supprimez des partitions.</span>
             <button type="button" class="btn btn-outline editor-off"><i class="fas fa-lock"></i> Quitter</button>`;
         bar.classList.add('on');
         bar.querySelector('.editor-off').addEventListener('click', () => {
@@ -892,7 +893,7 @@ window.DLBPartitions = (() => {
         const bar = document.createElement('div');
         bar.className = 'editor-bar';
         bar.innerHTML = `
-            <span><i class="fas fa-pen-to-square"></i> Chef d'orchestre ou responsable ? Déverrouillez le dépôt de partitions.</span>
+            <span><i class="fas fa-pen-to-square"></i> Chef d'orchestre ou responsable ? Déverrouillez le mode éditeur (planning et partitions).</span>
             <form class="editor-form">
                 <input type="password" placeholder="Mot de passe éditeur" aria-label="Mot de passe éditeur" autocomplete="current-password" required>
                 <button type="submit" class="btn btn-dark"><i class="fas fa-unlock"></i> Déverrouiller</button>
