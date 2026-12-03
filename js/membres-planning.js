@@ -117,7 +117,7 @@ window.DLBPlanning = (() => {
     }
 
     function rendrePlanning() {
-        const box = root.querySelector('#tab-planning .members-box');
+        const box = root.querySelector('[data-bloc="planning"]') || root.querySelector('#tab-planning .members-box');
         if (!box) return;
         const t = today();
         const liste = (data.planning || []).filter(p => !p.date || p.date >= t).sort(parDate);
@@ -152,6 +152,208 @@ window.DLBPlanning = (() => {
         rendreRepetitions();
         rendrePlanning();
         rendreInfos();
+        rendreFiches();
+    }
+
+    /* =========================================================
+       FICHES LIBRES (fiche d'un concert, bilan de réunion, documents…)
+       Chaque fiche : { id, onglet: 'planning'|'documents', titre, icone,
+       fin: 'AAAA-MM-JJ' facultatif (cachée aux membres après), html }
+       ========================================================= */
+    const ONGLETS = { planning: 'Planning', documents: 'Documents' };
+    const ICONES = [['fa-star', 'Concert'], ['fa-file-lines', 'Document'], ['fa-circle-info', 'Info'], ['fa-list-check', 'À faire'],
+        ['fa-music', 'Musique'], ['fa-bullhorn', 'Annonce'], ['fa-bus', 'Déplacement'], ['fa-shirt', 'Tenue']];
+
+    // Nettoyage du contenu : seules des balises de mise en forme sont gardées
+    const BALISES = new Set(['H4', 'P', 'BR', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'U', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'DIV', 'SPAN', 'I']);
+    const CLASSES = /^(members-[a-z-]+|hl|table-wrap|fas|far|fa-[a-z0-9-]+)$/;
+    function nettoyer(html) {
+        const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
+        const net = noeud => {
+            [...noeud.childNodes].forEach(n => {
+                if (n.nodeType === 3) return;
+                if (n.nodeType !== 1) { n.remove(); return; }
+                if (n.tagName === 'B') { const s = doc.createElement('strong'); s.append(...n.childNodes); n.replaceWith(s); net(s); return; }
+                if (!BALISES.has(n.tagName)) { if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED)$/.test(n.tagName)) n.remove(); else { net(n); n.replaceWith(...n.childNodes); } return; }
+                [...n.attributes].forEach(a => {
+                    const nom = a.name.toLowerCase();
+                    if (nom === 'class') { const c = a.value.split(/\s+/).filter(x => CLASSES.test(x)); c.length ? n.setAttribute('class', c.join(' ')) : n.removeAttribute('class'); }
+                    else if (nom === 'colspan' && /^\d+$/.test(a.value)) { /* gardé */ }
+                    else if (nom === 'href' && n.tagName === 'A' && /^(https?:|mailto:)/i.test(a.value)) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
+                    else if (!(n.tagName === 'A' && (nom === 'target' || nom === 'rel'))) n.removeAttribute(a.name);
+                });
+                if (n.tagName === 'I' && !(n.getAttribute('class') || '').includes('fa-')) { const e = doc.createElement('em'); e.append(...n.childNodes); n.replaceWith(e); net(e); return; }
+                if (n.tagName === 'TABLE') n.classList.add('members-table');
+                if (n.tagName === 'UL' && !n.classList.contains('members-list')) n.classList.add('members-list');
+                if (n.tagName === 'H4') n.classList.add('members-sub');
+                net(n);
+            });
+        };
+        const racine = doc.body.firstChild;
+        net(racine);
+        // tableaux toujours dans un bloc qui défile sur téléphone
+        racine.querySelectorAll('table').forEach(t => { if (!t.parentElement.classList.contains('table-wrap')) { const w = doc.createElement('div'); w.className = 'table-wrap'; t.replaceWith(w); w.append(t); } });
+        return racine.innerHTML.trim();
+    }
+
+    function zoneFiches(onglet) {
+        const panneau = root.querySelector(`#tab-${onglet}`);
+        if (!panneau) return null;
+        let zone = panneau.querySelector('.fiches-zone');
+        if (!zone) {
+            zone = document.createElement('div');
+            zone.className = 'fiches-zone';
+            const planning = panneau.querySelector('[data-bloc="planning"]');
+            if (onglet === 'planning' && planning) planning.after(zone); else panneau.prepend(zone);
+        }
+        return zone;
+    }
+
+    function rendreFiches() {
+        if (!Array.isArray(data.fiches)) return;  // pas encore de fiches dans le fichier : on garde le contenu chiffré
+        // les blocs écrits en dur dans l'espace membres sont remplacés par les fiches
+        root.querySelectorAll('#tab-planning .members-box:not([data-bloc]):not(.fiche), #tab-documents .members-box:not(.fiche)').forEach(b => b.remove());
+        const t = today();
+        Object.keys(ONGLETS).forEach(onglet => {
+            const zone = zoneFiches(onglet);
+            if (!zone) return;
+            const liste = data.fiches.filter(f => (f.onglet || 'planning') === onglet && (write || !f.fin || f.fin >= t));
+            zone.innerHTML = liste.map(f => `
+                <div class="members-box fiche" data-fiche="${esc(f.id)}">
+                    <h3><i class="fas ${esc(f.icone || 'fa-file-lines')}"></i> ${esc(f.titre)}</h3>
+                    ${write && f.fin ? `<p class="fiche-fin${f.fin < t ? ' passee' : ''}"><i class="fas fa-eye-slash"></i> ${f.fin < t ? 'Cachée aux membres depuis' : 'Cachée aux membres après'} le ${esc(dateLongue(f.fin).toLowerCase())}</p>` : ''}
+                    <div class="fiche-contenu">${nettoyer(f.html)}</div>
+                </div>`).join('') + (write ? `<button type="button" class="btn btn-outline fiche-ajout" data-onglet="${onglet}"><i class="fas fa-plus"></i> Ajouter une fiche dans « ${ONGLETS[onglet]} »</button>` : '');
+            if (onglet === 'documents' && !liste.length && !write) zone.innerHTML = '<div class="members-box fiche"><p class="members-empty"><i class="fas fa-hourglass-half"></i> Aucun document pour le moment.</p></div>';
+            if (!write) return;
+            zone.querySelectorAll('.fiche[data-fiche]').forEach(box => {
+                box.classList.add('bloc-editable');
+                box.insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-outline bloc-modifier"><i class="fas fa-pen"></i> Modifier</button>');
+                box.querySelector('.bloc-modifier').addEventListener('click', () => editerFiche(box, data.fiches.find(f => f.id === box.dataset.fiche)));
+            });
+            zone.querySelector('.fiche-ajout').addEventListener('click', () => {
+                const nouvelle = { id: 'f' + Date.now().toString(36), onglet, titre: '', icone: onglet === 'planning' ? 'fa-star' : 'fa-file-lines', html: '<p></p>' };
+                const box = document.createElement('div');
+                box.className = 'members-box fiche';
+                zone.querySelector('.fiche-ajout').before(box);
+                editerFiche(box, nouvelle, true);
+            });
+        });
+    }
+
+    /* ---------- éditeur de fiche (texte mis en forme directement) ---------- */
+    const TABLEAU_VIDE = '<div class="table-wrap"><table class="members-table"><thead><tr><th>Colonne 1</th><th>Colonne 2</th><th>Colonne 3</th></tr></thead><tbody><tr><td>…</td><td>…</td><td>…</td></tr><tr><td>…</td><td>…</td><td>…</td></tr></tbody></table></div><p></p>';
+
+    function editerFiche(box, fiche, nouvelle) {
+        if (!fiche) return;
+        box.classList.add('bloc-edition');
+        box.classList.remove('bloc-editable');
+        box.innerHTML = `
+            <h3><i class="fas fa-pen-to-square"></i> ${nouvelle ? 'Nouvelle fiche' : 'Modifier la fiche'}</h3>
+            <div class="fiche-champs">
+                <label class="fiche-champ large"><span>Titre</span><input type="text" class="ed-input" data-f="titre" value="${esc(fiche.titre)}" placeholder="Concert du…"></label>
+                <label class="fiche-champ"><span>Onglet</span><select class="ed-input" data-f="onglet">${Object.entries(ONGLETS).map(([k, v]) => `<option value="${k}"${(fiche.onglet || 'planning') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+                <label class="fiche-champ"><span>Icône</span><select class="ed-input" data-f="icone">${ICONES.map(([k, v]) => `<option value="${k}"${fiche.icone === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+                <label class="fiche-champ"><span>Cacher après le <small>(facultatif)</small></span><input type="date" class="ed-input" data-f="fin" value="${esc(fiche.fin || '')}"></label>
+            </div>
+            <div class="rte-barre" role="toolbar" aria-label="Mise en forme">
+                <button type="button" data-cmd="titre" title="Sous-titre"><i class="fas fa-heading"></i></button>
+                <button type="button" data-cmd="texte" title="Texte normal"><i class="fas fa-paragraph"></i></button>
+                <button type="button" data-cmd="gras" title="Gras"><i class="fas fa-bold"></i></button>
+                <button type="button" data-cmd="liste" title="Liste à puces"><i class="fas fa-list-ul"></i></button>
+                <button type="button" data-cmd="numeros" title="Liste numérotée"><i class="fas fa-list-ol"></i></button>
+                <button type="button" data-cmd="lien" title="Lien"><i class="fas fa-link"></i></button>
+                <span class="rte-sep"></span>
+                <button type="button" data-cmd="tableau" title="Insérer un tableau"><i class="fas fa-table"></i></button>
+                <button type="button" data-cmd="ligne+" title="Ajouter une ligne au tableau" class="rte-tab"><i class="fas fa-plus"></i> ligne</button>
+                <button type="button" data-cmd="ligne-" title="Supprimer la ligne du tableau" class="rte-tab"><i class="fas fa-minus"></i> ligne</button>
+                <button type="button" data-cmd="col+" title="Ajouter une colonne" class="rte-tab"><i class="fas fa-plus"></i> colonne</button>
+                <button type="button" data-cmd="col-" title="Supprimer la colonne" class="rte-tab"><i class="fas fa-minus"></i> colonne</button>
+                <button type="button" data-cmd="avant" title="Mettre la ligne en avant" class="rte-tab"><i class="fas fa-highlighter"></i></button>
+            </div>
+            <div class="rte" contenteditable="true" spellcheck="true">${nettoyer(fiche.html) || '<p></p>'}</div>
+            <p class="ed-aide">Écrivez directement dans le cadre comme dans un traitement de texte. Pour un tableau : cliquez dans une case, puis utilisez les boutons « ligne » et « colonne ».</p>
+            <div class="ed-barre">
+                ${nouvelle ? '' : '<button type="button" class="btn btn-outline ed-suppr-fiche" data-ed="supprfiche"><i class="fas fa-trash"></i> Supprimer la fiche</button>'}
+                <span class="ed-espace"></span>
+                <button type="button" class="btn btn-outline" data-ed="annuler">Annuler</button>
+                <button type="button" class="btn btn-primary" data-ed="enregistrer"><i class="fas fa-floppy-disk"></i> Enregistrer</button>
+            </div>
+            <p class="ed-statut" role="status"></p>`;
+        const zone = box.querySelector('.rte');
+        const statut = box.querySelector('.ed-statut');
+        const champ = n => box.querySelector(`[data-f="${n}"]`);
+        try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* rien */ }
+
+        // case / ligne du tableau où se trouve le curseur
+        const caseCourante = () => {
+            const sel = getSelection();
+            const n = sel && sel.anchorNode;
+            const el = n && (n.nodeType === 1 ? n : n.parentElement);
+            return el && zone.contains(el) ? el.closest('td, th') : null;
+        };
+        const majBarre = () => box.querySelectorAll('.rte-tab').forEach(b => b.disabled = !caseCourante());
+        document.addEventListener('selectionchange', majBarre);
+        majBarre();
+
+        box.querySelector('.rte-barre').addEventListener('mousedown', e => e.preventDefault());  // garder la sélection
+        box.querySelector('.rte-barre').addEventListener('click', e => {
+            const b = e.target.closest('[data-cmd]');
+            if (!b) return;
+            zone.focus();
+            const c = caseCourante(), tr = c && c.parentElement, table = c && c.closest('table');
+            const idx = c ? [...tr.children].indexOf(c) : -1;
+            switch (b.dataset.cmd) {
+                case 'titre': document.execCommand('formatBlock', false, 'h4'); break;
+                case 'texte': document.execCommand('formatBlock', false, 'p'); break;
+                case 'gras': document.execCommand('bold'); break;
+                case 'liste': document.execCommand('insertUnorderedList'); break;
+                case 'numeros': document.execCommand('insertOrderedList'); break;
+                case 'lien': { const url = prompt('Adresse du lien (https://…)'); if (url && /^(https?:|mailto:)/i.test(url.trim())) document.execCommand('createLink', false, url.trim()); break; }
+                case 'tableau': document.execCommand('insertHTML', false, TABLEAU_VIDE); break;
+                case 'ligne+': if (tr) { const n = tr.cloneNode(true); n.classList.remove('hl'); [...n.children].forEach(x => { const td = document.createElement(tr.parentElement.tagName === 'THEAD' ? 'th' : 'td'); td.textContent = '…'; x.replaceWith(td); }); if (tr.parentElement.tagName === 'THEAD') { const tb = table.tBodies[0] || table.createTBody(); const r = document.createElement('tr'); [...tr.children].forEach(() => { const td = document.createElement('td'); td.textContent = '…'; r.append(td); }); tb.prepend(r); } else tr.after(n); } break;
+                case 'ligne-': if (tr && tr.parentElement.tagName !== 'THEAD') tr.remove(); break;
+                case 'col+': if (table) [...table.rows].forEach(r => { const ref = r.children[idx]; const x = document.createElement(ref && ref.tagName === 'TH' ? 'th' : 'td'); x.textContent = '…'; (ref ? ref.after(x) : r.append(x)); }); break;
+                case 'col-': if (table && tr.children.length > 1) [...table.rows].forEach(r => r.children[idx]?.remove()); break;
+                case 'avant': if (tr && tr.parentElement.tagName !== 'THEAD') tr.classList.toggle('hl'); break;
+            }
+            majBarre();
+        });
+
+        const fermer = () => { document.removeEventListener('selectionchange', majBarre); rendreTout(); };
+        box.querySelector('.ed-barre').addEventListener('click', async e => {
+            const b = e.target.closest('[data-ed]');
+            if (!b) return;
+            if (b.dataset.ed === 'annuler') { fermer(); return; }
+            let liste;
+            if (b.dataset.ed === 'supprfiche') {
+                if (!b.classList.contains('arme')) { b.classList.add('arme'); b.innerHTML = '<i class="fas fa-trash"></i> Vraiment supprimer ?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('arme'); b.innerHTML = '<i class="fas fa-trash"></i> Supprimer la fiche'; } }, 4000); return; }
+                liste = data.fiches.filter(f => f.id !== fiche.id);
+            } else {
+                const maj = { ...fiche, titre: champ('titre').value.trim(), onglet: champ('onglet').value, icone: champ('icone').value, html: nettoyer(zone.innerHTML) };
+                const fin = champ('fin').value; if (fin) maj.fin = fin; else delete maj.fin;
+                if (!maj.titre) { statut.className = 'ed-statut erreur'; statut.textContent = 'Donnez un titre à la fiche.'; champ('titre').focus(); return; }
+                liste = nouvelle ? [...data.fiches, maj] : data.fiches.map(f => f.id === fiche.id ? maj : f);
+            }
+            box.querySelectorAll('.ed-barre button').forEach(x => x.disabled = true);
+            statut.className = 'ed-statut'; statut.textContent = 'Enregistrement…';
+            try {
+                // on repart des fiches les plus récentes en ligne pour ne pas écraser celles d'un autre responsable
+                const enLigne = (await lireFichier(write))?.data?.fiches;
+                const base = Array.isArray(enLigne) ? enLigne : data.fiches;
+                const ids = new Set(base.map(f => f.id));
+                let fusion;
+                if (b.dataset.ed === 'supprfiche') fusion = base.filter(f => f.id !== fiche.id);
+                else { const maj = liste.find(f => f.id === fiche.id); fusion = ids.has(fiche.id) ? base.map(f => f.id === fiche.id ? maj : f) : [...base, maj]; }
+                data = await ecrireBloc('fiches', fusion, `Espace membres : fiche « ${fiche.titre || liste.find(f => f.id === fiche.id)?.titre || ''} » ${b.dataset.ed === 'supprfiche' ? 'supprimée' : 'mise à jour'} depuis le site`);
+                fermer();
+            } catch {
+                box.querySelectorAll('.ed-barre button').forEach(x => x.disabled = false);
+                statut.className = 'ed-statut erreur';
+                statut.textContent = 'Échec de l’enregistrement (connexion ou droits). Réessayez dans un instant.';
+            }
+        });
+        if (nouvelle) champ('titre').focus();
     }
 
     /* ---------- édition ---------- */
