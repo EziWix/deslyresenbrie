@@ -283,16 +283,18 @@ function renderEvents() {
     const shortDate = ev => { const d = parseDate(ev.date); return `${d.getDate()} ${MOIS[d.getMonth()]}`; };
 
     // Accueil : les 3 prochaines dates
-    // Accueil : petit rappel « billetterie » discret en haut, pour la prochaine date qui en a une
+    // Accueil : petits rappels « billetterie » discrets en haut, pour chaque date à venir qui en a une (3 au plus)
     const heroBadge = document.querySelector('.hero-badge');
-    const avecBillet = upcoming.find(ev => ev.billetterie);
-    if (heroBadge && avecBillet && !document.getElementById('heroTicket')) {
+    const avecBillet = upcoming.filter(ev => ev.billetterie).slice(0, 3);
+    if (heroBadge && avecBillet.length && !document.getElementById('heroTickets')) {
         heroBadge.insertAdjacentHTML('afterend', `
-            <a id="heroTicket" class="hero-ticket" href="${avecBillet.billetterie}" target="_blank" rel="noopener">
-                <i class="fas fa-ticket"></i>
-                <span class="hero-ticket-txt"><strong>${shortDate(avecBillet)}</strong> · <span class="hero-ticket-long">${avecBillet.titre}</span><span class="hero-ticket-short">${avecBillet.titre.split(' – ').pop()}</span></span>
-                <span class="hero-ticket-go">Réserver <i class="fas fa-arrow-right"></i></span>
-            </a>`);
+            <div id="heroTickets" class="hero-tickets">${avecBillet.map(ev => `
+                <a class="hero-ticket" href="${ev.billetterie}" target="_blank" rel="noopener">
+                    <i class="fas fa-ticket"></i>
+                    <span class="hero-ticket-txt"><strong>${shortDate(ev)}</strong> · <span class="hero-ticket-long">${ev.titre}</span><span class="hero-ticket-short">${ev.titre.split(' – ').pop()}</span></span>
+                    <span class="hero-ticket-go">Réserver <i class="fas fa-arrow-right"></i></span>
+                </a>`).join('')}
+            </div>`);
     }
 
     const home = document.getElementById('nextEvents');
