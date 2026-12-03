@@ -1018,3 +1018,16 @@ html.parade-full-lock .noel-snow { display: none; }
     .hero-ticket-long { display: none; }
     .hero-ticket-short { display: inline; }
 }
+
+/* espace membres : sous-titres, listes et pause dans un tableau */
+.members-sub { font-size: 1rem; font-weight: 700; margin: 22px 0 10px; color: var(--text); }
+.members-sub i { color: var(--red); margin-right: 6px; }
+.members-box > .members-sub:first-of-type { margin-top: 4px; }
+.members-lead { color: var(--muted); margin: -8px 0 6px; }
+.members-box > p { color: var(--muted); }
+.members-list { margin: 0 0 4px 20px; color: var(--muted); display: grid; gap: 6px; }
+.members-list strong { color: var(--text); }
+.members-todo { list-style: none; margin-left: 0; }
+.members-todo li { position: relative; padding-left: 26px; }
+.members-todo li::before { content: "\f0c8"; font-family: "Font Awesome 6 Free"; font-weight: 400; position: absolute; left: 0; top: 1px; color: var(--red); }
+.members-table tr.members-break td { text-align: center; font-size: .74rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); background: var(--cream); padding: 8px; }
