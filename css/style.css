@@ -1315,3 +1315,38 @@ html, body { overflow-x: clip; }
 .part-hl-ok { color: #2e7d4f; font-weight: 700; }
 .part-actions .part-hl { width: auto; min-width: 34px; height: auto; padding: 6px 10px; }
 @media (max-width: 600px) { .part-folder > summary > .part-hl { order: 3; flex: 1 1 28px; max-width: 64px; height: 44px; margin-top: 10px; } }
+
+/* page « Installer l'appli » (mini tuto) */
+.tuto-section { padding-top: 50px; }
+.tuto { max-width: 640px; }
+.tuto-appli { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--radius); background: var(--ink); color: var(--on-dark); box-shadow: 0 6px 0 var(--red-sh); margin-bottom: 28px; }
+.tuto-appli img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+.tuto-appli strong { display: block; font-family: var(--font-title); font-weight: 400; font-size: 1.25rem; }
+.tuto-appli span { color: var(--on-dark-mid); font-size: .86rem; }
+.tuto-onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; border-radius: 16px; background: var(--white); border: 2px solid var(--line); margin-bottom: 22px; }
+.tuto-onglet { font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 11px; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; }
+.tuto-onglet i { font-size: 1.2rem; }
+.tuto-onglet.active { background: var(--red); color: #fff; box-shadow: 0 3px 0 var(--red-sh); }
+.tuto-etapes { list-style: none; display: grid; gap: 14px; }
+.tuto-etapes li { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 14px; padding: 16px; border-radius: var(--radius); background: var(--white); border: 2px solid var(--line); box-shadow: 0 5px 0 var(--cream-2); }
+.tuto-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--red); color: #fff; font-family: var(--font-title); font-size: .95rem; }
+.tuto-ecran { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: var(--cream-2); color: var(--red); font-size: 1.6rem; }
+.tuto-ecran.tuto-ok { background: #e7f5ec; }
+.tuto-ecran.tuto-ok img { border-radius: 10px; }
+.tuto-txt strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+.tuto-txt p { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.tuto-note { margin-top: 14px; color: var(--muted); font-size: .88rem; }
+.tuto-note i { color: var(--red); margin-right: 4px; }
+.tuto-installer { display: flex; width: 100%; justify-content: center; margin-top: 22px; }
+.tuto-installer[hidden] { display: none; }
+.tuto-bonus { margin-top: 36px; padding: 24px; border-radius: var(--radius); background: var(--white); border: 2px dashed var(--line); }
+.tuto-bonus h2 { font-family: var(--font-title); font-weight: 400; text-transform: uppercase; font-size: 1.3rem; margin-bottom: 14px; }
+.tuto-bonus ul { list-style: none; display: grid; gap: 12px; }
+.tuto-bonus li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; color: var(--muted); font-size: .95rem; }
+.tuto-bonus li i { color: var(--red); margin-top: 4px; }
+.app-ios p a { color: var(--red-sh); font-weight: 700; white-space: nowrap; }
+@media (max-width: 480px) {
+    .tuto-etapes li { grid-template-columns: auto 1fr; padding: 14px; }
+    .tuto-ecran { display: none; }
+}
+html.en-appli .tuto-installer { display: none; }

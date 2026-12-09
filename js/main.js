@@ -597,7 +597,7 @@ function initGuestbook() {
                 <img src="images/appli/icon-192.png" alt="" width="48" height="48">
                 <div>
                     <strong>Installer l'appli Des Lyres en Brie</strong>
-                    <p>Dans Safari, touchez <i class="fas fa-arrow-up-from-bracket"></i> <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>.</p>
+                    <p>Dans Safari, touchez <i class="fas fa-arrow-up-from-bracket"></i> <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. <a href="appli">Voir le tuto</a></p>
                 </div>
             </div>`);
         const b = document.querySelector('.app-ios');
