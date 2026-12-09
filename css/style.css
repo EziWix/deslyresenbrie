@@ -1215,3 +1215,94 @@ html.parade-full-lock .app-chip, html.parade-full-lock .app-ios { display: none;
 }
 @keyframes app-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html.en-appli main { animation: none; } }
+
+/* =========================================================
+   ÉDITEUR SUR TÉLÉPHONE (correctifs du 09/12)
+   ========================================================= */
+/* Garde-fou : rien ne peut plus élargir la page (clip garde position: sticky et le défilement) */
+html, body { overflow-x: clip; }
+
+/* Cause du bug : les grilles de la liste des partitions sans colonne déclarée
+   prenaient la largeur de la ligne la plus longue */
+.part-list, .part-cat-body, .part-folder-files { grid-template-columns: minmax(0, 1fr); }
+
+/* Mots très longs (liens collés…) dans les fiches et les blocs */
+.fiche-contenu, .rte, .members-alert .bloc-corps, .info-box, .members-box h3 { overflow-wrap: break-word; }
+
+/* Éditeur des répétitions : dans le bandeau, on passe en bloc normal */
+.members-alert.bloc-edition { display: block; }
+@media (min-width: 601px) { .members-alert.bloc-edition { padding-right: 24px; } }
+.members-alert.bloc-edition > h3 { font-family: var(--font-title); font-weight: 400; text-transform: uppercase; font-size: 1.2rem; margin-bottom: 16px; }
+.members-alert.bloc-edition > h3 i { color: var(--red); margin-right: 8px; font-size: .9em; }
+
+/* Champs : 16 px minimum sur écran tactile, sinon Safari iPhone zoome la page */
+@media (max-width: 600px), (pointer: coarse) {
+    .ed-input, .editor-form input, .part-search, .part-rename, .fiche-champ .ed-input { font-size: 16px; }
+}
+
+@media (max-width: 600px) {
+    /* --- Partitions : titre sur la 1re ligne, boutons d'action sur la 2e --- */
+    .part-folder-files { padding: 0 8px 8px 12px; }
+    .part-folder > summary { flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; padding: 10px 12px; position: relative; }
+    .part-folder > summary::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
+    .part-folder > summary > .part-chevron { order: 1; }
+    .part-folder > summary > .part-move, .part-folder > summary > .part-catwrap { display: contents; }
+    .part-folder > summary > button, .part-folder > summary > .part-move > button, .part-folder > summary > .part-catwrap > button {
+        order: 3; flex: 1 1 28px; max-width: 64px; width: auto; height: 44px; padding: 0; margin-top: 10px;
+    }
+
+    .part-cat > .part-cat-body { padding: 0 8px 8px; }
+    .part-cat-head { flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; padding: 10px 12px; position: relative; }
+    .part-cat-head::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
+    .part-cat-head > .part-move { display: contents; }
+    .part-cat-head > button, .part-cat-head > .part-move > button {
+        order: 3; flex: 1 1 28px; max-width: 64px; width: auto; height: 44px; padding: 0; margin-top: 10px;
+    }
+
+    .part-item { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; position: relative; }
+    .part-item > .part-meta { flex: 1 1 min(90px, 60%); }
+    .part-actions { flex: 0 1 auto; min-width: 0; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+    .part-actions .part-catwrap { display: contents; }
+    .part-actions > button, .part-actions > .part-catwrap > button { min-width: 44px; min-height: 44px; padding: 8px 10px; }
+    .part-item:has(.part-del) > .part-actions { flex: 1 1 100%; }
+    .part-item:has(.part-del) > .part-actions > button,
+    .part-item:has(.part-del) > .part-actions > .part-catwrap > button { flex: 1 1 28px; max-width: 64px; min-width: 0; padding: 0; }
+
+    /* menu « Ranger dans une catégorie » : toute la largeur de la ligne */
+    .part-catmenu { left: 0; right: 0; top: calc(100% + 4px); min-width: 0; }
+
+    /* « Confirmer ? » de la suppression : prend toute la 2e ligne */
+    .part-list button.part-del[data-confirm="1"] { flex: 1 0 100%; max-width: none; white-space: nowrap; background: var(--red); border-color: var(--red); color: var(--white); }
+    .part-folder > summary:has(> .part-del[data-confirm="1"]) > :is(.part-move, .part-catwrap, .part-ren),
+    .part-cat-head:has(> .part-del[data-confirm="1"]) > :is(.part-move, .part-ren),
+    .part-actions:has(> .part-del[data-confirm="1"]) > :not(.part-del) { display: none; }
+
+    /* --- Tableaux d'édition (répétitions, planning, infos) : une carte par ligne --- */
+    .members-box.bloc-edition, .members-alert.bloc-edition { padding: 20px 16px; }
+    .bloc-edition > .table-wrap { overflow: visible; }
+    .ed-table, .ed-table tbody, .ed-table tr, .ed-table td { display: block; }
+    .ed-table { min-width: 0; }
+    .ed-table thead { display: none; }
+    .ed-table tbody { display: grid; gap: 12px; }
+    .ed-table tbody tr, .ed-table tbody tr:hover { padding: 10px 12px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); }
+    .ed-table tbody tr.ed-passe { border-style: dashed; }
+    .ed-table td { padding: 0; border: 0; }
+    .ed-table td[data-label] { margin-bottom: 8px; }
+    .ed-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: .7rem; line-height: 1.4; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .ed-table .ed-input, .ed-table .ed-input.ed-large, .ed-table .ed-input[type="date"] { display: block; width: 100%; min-width: 0; min-height: 44px; background: #fff; }
+    .ed-table .ed-check { min-height: 32px; font-size: .95rem; }
+    .ed-table .ed-check input { width: 20px; height: 20px; }
+    .ed-table .ed-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .ed-table .ed-btn, .ed-table .ed-btn:hover { min-width: 44px; min-height: 40px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--muted); }
+    .ed-table .ed-suppr.arme { background: var(--red); border-color: var(--red); color: #fff; }
+    .ed-barre .btn { flex: 1 1 auto; justify-content: center; }
+    .ed-espace { display: none; }
+
+    /* --- Éditeur de fiche : barre d'outils sur une ligne qui défile --- */
+    .fiche-champ:last-child { grid-column: 1 / -1; }
+    .rte-barre { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .rte-barre::-webkit-scrollbar { display: none; }
+    .rte-barre button { flex: 0 0 auto; white-space: nowrap; min-width: 38px; }
+    .rte-sep { flex: 0 0 1px; }
+    .rte .members-table { min-width: 0; }
+}

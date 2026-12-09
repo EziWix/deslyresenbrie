@@ -365,7 +365,7 @@ window.DLBPlanning = (() => {
     }
 
     function ligneHTML(def, ligne, passe) {
-        return `<tr class="${passe ? 'ed-passe' : ''}">${def.colonnes.map(c => `<td>${c.type === 'check'
+        return `<tr class="${passe ? 'ed-passe' : ''}">${def.colonnes.map(c => `<td data-label="${esc(c.label)}">${c.type === 'check'
             ? `<label class="ed-check"><input type="checkbox" data-cle="${c.cle}"${ligne[c.cle] ? ' checked' : ''}><span>oui</span></label>`
             : `<input type="${c.type}" class="ed-input${c.large ? ' ed-large' : ''}" data-cle="${c.cle}" value="${esc(ligne[c.cle] || '')}" placeholder="${esc(c.ph || '')}">`}</td>`).join('')}
             <td class="ed-actions">
