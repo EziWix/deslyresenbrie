@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-VERSION = 70  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
+VERSION = 71  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
 
 NAV = [
     ("index.html", "fa-house", "Accueil"),
@@ -22,6 +22,49 @@ NAV = [
     ("livre-dor.html", "fa-feather-pointed", "Livre d'or"),
     ("jeu.html", "fa-gamepad", "Jeux"),
 ]
+# Mode application : repéré avant l'affichage (pas de clignotement). « ?apercu-appli » le force dans un navigateur, « ?apercu-appli=non » l'enlève.
+APP_DETECT = """    <script>(function(){try{var d=document.documentElement,s=sessionStorage,q=location.search;if(/[?&]apercu-appli=non/.test(q))s.removeItem('apercu-appli');else if(/[?&]apercu-appli/.test(q))s.setItem('apercu-appli','1');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||s.getItem('apercu-appli')==='1'){d.classList.add('en-appli');var v=document.querySelector('meta[name=viewport]');if(v)v.content+=', viewport-fit=cover';}}catch(e){}})();</script>
+"""
+
+ONGLETS = [
+    ("index.html", "fa-house", "Accueil"),
+    ("agenda.html", "fa-calendar-days", "Agenda"),
+    ("jeu.html", "fa-gamepad", "Jeux"),
+    ("membres.html", "fa-user-group", "Membres"),
+]
+PLUS = [
+    ("association.html", "fa-people-group", "L'association", "Le projet, le bureau, nous rejoindre"),
+    ("instruments.html", "fa-drum", "Instruments", "Nos 19 instruments en 3D"),
+    ("galerie.html", "fa-images", "Galerie", "Photos des concerts et répétitions"),
+    ("livre-dor.html", "fa-feather-pointed", "Livre d'or", "Vos messages"),
+    ("contact.html", "fa-envelope", "Contact", "Nous écrire, nous trouver"),
+]
+
+
+def tabbar(page):
+    """Barre d'onglets et panneau « Plus » : visibles uniquement dans l'application installée."""
+    onglets = "\n".join(
+        f'        <a class="app-tab{" active" if href == page else ""}" href="{href}"><i class="fas {icon}"></i><span>{label}</span></a>'
+        for href, icon, label in ONGLETS)
+    plus_actif = " active" if page in [p[0] for p in PLUS] else ""
+    lignes = "\n".join(
+        f'            <a class="app-row{" active" if href == page else ""}" href="{href}"><i class="fas {icon}"></i><span><strong>{label}</strong><small>{sous}</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>'
+        for href, icon, label, sous in PLUS)
+    return f"""    <div class="app-sheet" id="appSheet" aria-hidden="true">
+        <div class="app-sheet-fond" data-app-fermer></div>
+        <div class="app-sheet-panel" role="dialog" aria-label="Plus de pages">
+            <span class="app-sheet-poignee"></span>
+{lignes}
+        </div>
+    </div>
+    <nav class="app-tabs" aria-label="Navigation de l'application">
+{onglets}
+        <button type="button" class="app-tab{plus_actif}" data-app-plus aria-expanded="false"><i class="fas fa-ellipsis"></i><span>Plus</span></button>
+    </nav>
+
+"""
+
+
 MAPS = "https://www.google.com/maps/search/?api=1&amp;query=Rue+des+Carri%C3%A8res+77169+Boissy-le-Ch%C3%A2tel"
 
 
@@ -50,7 +93,7 @@ def head(title, desc, robots):
     <link href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="css/style.css?v={VERSION}">
-</head>
+{APP_DETECT}</head>
 <body>
 """
 
@@ -83,7 +126,7 @@ def header(page):
 """
 
 
-def footer(extra_scripts):
+def footer(extra_scripts, page=""):
     extra = "".join(f"    {s}\n" for s in extra_scripts)
     return f"""
     <footer class="site-footer wave-top">
@@ -128,7 +171,7 @@ def footer(extra_scripts):
 
     <button class="to-top" id="toTop" type="button" aria-label="Revenir en haut de la page"><i class="fas fa-arrow-up"></i></button>
 
-    <script src="js/data.js?v={VERSION}"></script>
+{tabbar(page)}    <script src="js/data.js?v={VERSION}"></script>
     <script src="js/noel.js?v={VERSION}"></script>
 {extra}    <script src="js/main.js?v={VERSION}"></script>
 </body>
@@ -154,7 +197,7 @@ def rebuild(path):
     tail = src[src.index("</main>"):]
     scripts = [s for s in re.findall(r"<script\b.*?</script>", tail, re.S)
                if "js/data.js" not in s and "js/main.js" not in s and "js/noel.js" not in s]
-    page = head(title, desc, robots) + header(path.name) + "    <main>" + main + "</main>\n" + footer(scripts)
+    page = head(title, desc, robots) + header(path.name) + "    <main>" + main + "</main>\n" + footer(scripts, path.name)
     page = clean_links(page)
     path.write_text(page, encoding="utf-8", newline="\n")
     return len(scripts)

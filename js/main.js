@@ -569,7 +569,16 @@ function initGuestbook() {
         window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
     }
 
-    const installee = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    // mode application : barre d'onglets en bas, panneau « Plus »
+    const sheet = document.getElementById('appSheet'), plus = document.querySelector('[data-app-plus]');
+    if (sheet && plus) {
+        const ouvrir = on => { sheet.classList.toggle('open', on); sheet.setAttribute('aria-hidden', on ? 'false' : 'true'); plus.setAttribute('aria-expanded', on ? 'true' : 'false'); plus.classList.toggle('ouvert', on); };
+        plus.addEventListener('click', () => ouvrir(!sheet.classList.contains('open')));
+        sheet.addEventListener('click', e => { if (e.target.closest('[data-app-fermer], a')) ouvrir(false); });
+        window.addEventListener('keydown', e => { if (e.key === 'Escape') ouvrir(false); });
+    }
+
+    const installee = document.documentElement.classList.contains('en-appli') || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     if (installee) { document.documentElement.classList.add('en-appli'); return; }
 
     const memo = {

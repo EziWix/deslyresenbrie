@@ -1127,3 +1127,89 @@ html.parade-full-lock .noel-snow { display: none; }
 .app-ios::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px; background: #fff; transform: translateX(-50%) rotate(45deg); }
 @keyframes app-ios-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 html.parade-full-lock .app-chip, html.parade-full-lock .app-ios { display: none; }
+
+/* =========================================================
+   MODE APPLICATION (html.en-appli) : uniquement dans l'appli
+   installée, sur téléphone et tablette. Le site dans un
+   navigateur n'est pas touché.
+   ========================================================= */
+.app-tabs, .app-sheet { display: none; }
+@media (display-mode: standalone) { @view-transition { navigation: auto; } }
+@media (max-width: 1000px) {
+    html.en-appli { --header-h: calc(54px + env(safe-area-inset-top)); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    html.en-appli a, html.en-appli button { -webkit-touch-callout: none; }
+
+    /* barre du haut : pleine largeur, collée en haut, le logo au centre */
+    html.en-appli .site-header { top: 0; }
+    html.en-appli .site-header .header-inner {
+        width: 100%; height: var(--header-h); padding: env(safe-area-inset-top) 14px 0; justify-content: center;
+        border: 0; border-bottom: 1px solid var(--line-d); border-radius: 0;
+        background: rgba(22, 9, 11, .94); box-shadow: none;
+    }
+    html.en-appli .main-nav, html.en-appli .hamburger { display: none !important; }
+    html.en-appli .site-header .logo-mark { height: 34px; }
+    html.en-appli .site-header .logo-mark.noel-logo { height: 42px; margin: -4px 0; }
+    html.en-appli .noel-cap { display: none; }
+    html.en-appli .noel-lights { left: 8px; right: 8px; }
+
+    /* tout ce qui fait « site web » disparaît */
+    html.en-appli .site-footer, html.en-appli .to-top, html.en-appli .scroll-progress,
+    html.en-appli .app-chip, html.en-appli .app-ios, html.en-appli .app-install-li { display: none !important; }
+
+    /* contenu plus dense, place pour la barre d'onglets */
+    html.en-appli main { padding-bottom: calc(66px + env(safe-area-inset-bottom)); animation: app-in .28s var(--ease) both; }
+    html.en-appli .hero { min-height: calc(100svh - 66px - env(safe-area-inset-bottom)); padding-top: calc(var(--header-h) + 22px); padding-bottom: 34px; }
+    html.en-appli .page-banner { padding: calc(var(--header-h) + 26px) 0 44px; }
+    html.en-appli .page-banner h1 { font-size: clamp(1.7rem, 7.4vw, 2.4rem); }
+    html.en-appli .page-banner p { font-size: .95rem; margin-top: 8px; }
+    html.en-appli .section { padding: 54px 0; }
+    html.en-appli .parade-section { padding-top: 26px; }
+    html.en-appli .rte-barre { top: var(--header-h); }
+
+    /* barre d'onglets */
+    html.en-appli .app-tabs {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 250;
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        padding: 6px 4px calc(5px + env(safe-area-inset-bottom));
+        background: rgba(22, 9, 11, .95); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+        border-top: 1px solid var(--line-d);
+        -webkit-user-select: none; user-select: none;
+    }
+    .app-tab {
+        display: grid; justify-items: center; gap: 3px; padding: 4px 0 2px; min-width: 0;
+        background: none; border: 0; font-family: inherit; text-decoration: none; cursor: pointer;
+        color: var(--on-dark-dim); font-size: .66rem; font-weight: 600; letter-spacing: .01em;
+    }
+    .app-tab i { width: 54px; height: 28px; display: grid; place-items: center; border-radius: 999px; font-size: 1.08rem; transition: background .2s, color .2s, transform .15s; }
+    .app-tab:active i { transform: scale(.88); }
+    .app-tab.active, .app-tab.ouvert { color: #fff; }
+    .app-tab.active i { background: var(--red); color: #fff; box-shadow: 0 3px 0 var(--red-sh); }
+    .app-tab.ouvert:not(.active) i { background: rgba(255, 255, 255, .12); }
+
+    /* panneau « Plus » qui monte du bas */
+    html.en-appli .app-sheet { display: block; position: fixed; inset: 0; z-index: 240; visibility: hidden; transition: visibility 0s .3s; }
+    html.en-appli .app-sheet.open { visibility: visible; transition-delay: 0s; }
+    .app-sheet-fond { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); opacity: 0; transition: opacity .3s; }
+    .app-sheet.open .app-sheet-fond { opacity: 1; }
+    .app-sheet-panel {
+        position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 4px;
+        padding: 10px 12px calc(78px + env(safe-area-inset-bottom));
+        background: var(--ink-2); border-top: 1px solid var(--line-d); border-radius: 24px 24px 0 0;
+        box-shadow: 0 -18px 40px rgba(0, 0, 0, .45);
+        transform: translateY(105%); transition: transform .34s var(--ease);
+    }
+    .app-sheet.open .app-sheet-panel { transform: none; }
+    .app-sheet-poignee { justify-self: center; width: 42px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .22); margin-bottom: 8px; }
+    .app-row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px; border-radius: 16px; color: var(--on-dark); text-decoration: none; }
+    .app-row:active, .app-row.active { background: rgba(255, 255, 255, .07); }
+    .app-row > i:first-child { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: rgba(227, 19, 31, .2); color: var(--red-hi); font-size: 1.05rem; }
+    .app-row.active > i:first-child { background: var(--red); color: #fff; }
+    .app-row span { display: grid; line-height: 1.3; min-width: 0; }
+    .app-row strong { font-size: .98rem; font-weight: 600; }
+    .app-row small { color: var(--on-dark-dim); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-row-chev { color: var(--on-dark-dim); font-size: .8rem; padding-right: 4px; }
+
+    html.parade-full-lock .app-tabs, html.parade-full-lock .app-sheet { display: none !important; }
+}
+@keyframes app-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html.en-appli main { animation: none; } }

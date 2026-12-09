@@ -21,7 +21,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=70">
+    <link rel="stylesheet" href="css/style.css?v=71">
+    <script>(function(){try{var d=document.documentElement,s=sessionStorage,q=location.search;if(/[?&]apercu-appli=non/.test(q))s.removeItem('apercu-appli');else if(/[?&]apercu-appli/.test(q))s.setItem('apercu-appli','1');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||s.getItem('apercu-appli')==='1'){d.classList.add('en-appli');var v=document.querySelector('meta[name=viewport]');if(v)v.content+=', viewport-fit=cover';}}catch(e){}})();</script>
 </head>
 <body>
     <div class="scroll-progress" id="scrollProgress"></div>
@@ -313,8 +314,27 @@
 
     <button class="to-top" id="toTop" type="button" aria-label="Revenir en haut de la page"><i class="fas fa-arrow-up"></i></button>
 
-    <script src="js/data.js?v=70"></script>
-    <script src="js/noel.js?v=70"></script>
+    <div class="app-sheet" id="appSheet" aria-hidden="true">
+        <div class="app-sheet-fond" data-app-fermer></div>
+        <div class="app-sheet-panel" role="dialog" aria-label="Plus de pages">
+            <span class="app-sheet-poignee"></span>
+            <a class="app-row" href="association"><i class="fas fa-people-group"></i><span><strong>L'association</strong><small>Le projet, le bureau, nous rejoindre</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="instruments"><i class="fas fa-drum"></i><span><strong>Instruments</strong><small>Nos 19 instruments en 3D</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="galerie"><i class="fas fa-images"></i><span><strong>Galerie</strong><small>Photos des concerts et répétitions</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="livre-dor"><i class="fas fa-feather-pointed"></i><span><strong>Livre d'or</strong><small>Vos messages</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="contact"><i class="fas fa-envelope"></i><span><strong>Contact</strong><small>Nous écrire, nous trouver</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+        </div>
+    </div>
+    <nav class="app-tabs" aria-label="Navigation de l'application">
+        <a class="app-tab active" href="./"><i class="fas fa-house"></i><span>Accueil</span></a>
+        <a class="app-tab" href="agenda"><i class="fas fa-calendar-days"></i><span>Agenda</span></a>
+        <a class="app-tab" href="jeu"><i class="fas fa-gamepad"></i><span>Jeux</span></a>
+        <a class="app-tab" href="membres"><i class="fas fa-user-group"></i><span>Membres</span></a>
+        <button type="button" class="app-tab" data-app-plus aria-expanded="false"><i class="fas fa-ellipsis"></i><span>Plus</span></button>
+    </nav>
+
+    <script src="js/data.js?v=71"></script>
+    <script src="js/noel.js?v=71"></script>
     <script type="importmap">
     {
         "imports": {
@@ -324,6 +344,6 @@
     }
     </script>
     <script type="module" src="js/teaser3d.js?v=3"></script>
-    <script src="js/main.js?v=70"></script>
+    <script src="js/main.js?v=71"></script>
 </body>
 </html>
