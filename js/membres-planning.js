@@ -38,12 +38,24 @@ window.DLBPlanning = (() => {
             ...(body ? { 'Content-Type': 'application/json' } : {}),
         };
     }
+    const COPIE = `${location.origin}/__hors-ligne/_liste/espace-membres.json`;
     async function lireFichier(cred) {
-        const res = await fetch(`${API}/repos/${cred.depot}/contents/${FICHIER}`, { cache: 'no-store', headers: headers(cred) });
+        let res;
+        try {
+            res = await fetch(`${API}/repos/${cred.depot}/contents/${FICHIER}`, { cache: 'no-store', headers: headers(cred) });
+        } catch (e) {
+            // pas de réseau : dernière version vue sur ce téléphone (lecture seulement)
+            if (cred === write || !('caches' in window)) throw e;
+            const r = await (await caches.open('dlb-partitions-hors-ligne')).match(COPIE);
+            if (!r) throw e;
+            return { sha: null, data: await r.json() };
+        }
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`GitHub ${res.status}`);
         const j = await res.json();
-        return { sha: j.sha, data: JSON.parse(b64ToUtf8(j.content)) };
+        const data = JSON.parse(b64ToUtf8(j.content));
+        if ('caches' in window) caches.open('dlb-partitions-hors-ligne').then(c => c.put(COPIE, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }))).catch(() => { });
+        return { sha: j.sha, data };
     }
     // Remplace un seul bloc dans la version la plus récente du fichier
     // (deux responsables qui modifient des blocs différents ne s'écrasent pas)

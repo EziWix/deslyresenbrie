@@ -125,6 +125,56 @@ window.DLBPartitions = (() => {
         });
     }
 
+    /* ---------- hors connexion ----------
+       Chaque membre choisit les morceaux à garder sur son téléphone : leurs PDF sont
+       rangés dans le cache du navigateur (Cache API), avec la liste des partitions,
+       pour pouvoir tout ouvrir sans réseau. */
+    const HL_CACHE = 'dlb-partitions-hors-ligne';
+    const HL_CLE = 'dlb_hors_ligne';
+    const hlUrl = path => `${location.origin}/__hors-ligne/${encPath(path)}`;
+    const hlListe = f => `${location.origin}/__hors-ligne/_liste/${encodeURIComponent(f)}.json`;
+    const hlOk = 'caches' in window;
+    function hlGardes() { try { return new Set(JSON.parse(localStorage.getItem(HL_CLE) || '[]')); } catch { return new Set(); } }
+    function hlEcrire(set) { try { localStorage.setItem(HL_CLE, JSON.stringify([...set])); } catch { /* rien */ } }
+    async function hlCache() { return caches.open(HL_CACHE); }
+    async function hlLire(path) {
+        if (!hlOk) return null;
+        try { const r = await (await hlCache()).match(hlUrl(path)); return r ? r.blob() : null; } catch { return null; }
+    }
+    async function hlShaGarde(path) {
+        try { const r = await (await hlCache()).match(hlUrl(path)); return r ? r.headers.get('x-sha') : null; } catch { return null; }
+    }
+    async function hlMettre(it, blob) {
+        await (await hlCache()).put(hlUrl(it.path), new Response(blob, { headers: { 'Content-Type': 'application/pdf', 'x-sha': it.sha || '' } }));
+    }
+    async function hlRetirer(paths) {
+        const c = await hlCache();
+        await Promise.all(paths.map(p => c.delete(hlUrl(p))));
+    }
+    async function hlSauverListe(f, items, order) {
+        if (!hlOk) return;
+        try {
+            const data = { items: items.filter(it => it.path.startsWith(f + '/')), order: { names: order.names, cats: order.cats } };
+            await (await hlCache()).put(hlListe(f), new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }));
+        } catch { /* stockage plein : tant pis pour la liste */ }
+    }
+    async function hlLireListe(f) {
+        if (!hlOk) return null;
+        try { const r = await (await hlCache()).match(hlListe(f)); return r ? r.json() : null; } catch { return null; }
+    }
+    // remet à jour, en arrière-plan, les morceaux gardés dont une partition a changé
+    async function hlSynchro(box) {
+        const gardes = hlGardes();
+        if (!gardes.size || !box._tree) return;
+        for (const d of box._tree.dirs.concat(box._tree.files)) {
+            if (!gardes.has(d.path)) continue;
+            for (const it of (d.files ? filesOf(d) : [d])) {
+                if ((await hlShaGarde(it.path)) === it.sha) continue;
+                try { await hlMettre(it, await gh(it.path, { raw: true })); } catch { return; }
+            }
+        }
+    }
+
     /* ---------- arbre d'une formation ---------- */
     // node = { name, path, folders: [node], files: [{ name, path, sha, size }] }
     function buildTree(items, f) {
@@ -333,8 +383,21 @@ window.DLBPartitions = (() => {
         const f = box.dataset.formation;
         const list = box.querySelector('.part-list');
         list.innerHTML = '<p class="members-empty"><i class="fas fa-spinner fa-spin"></i> Chargement des partitions…</p>';
+        let items, order, horsLigne = false;
         try {
-            const [items, order] = await Promise.all([ghTree(), readOrder(f)]);
+            [items, order] = await Promise.all([ghTree(), readOrder(f)]);
+            hlSauverListe(f, items, order);
+        } catch (e) {
+            const copie = await hlLireListe(f);
+            if (!copie) {
+                list.innerHTML = `<p class="members-empty"><i class="fas fa-${navigator.onLine === false ? 'wifi' : 'triangle-exclamation'}"></i> ${navigator.onLine === false ? 'Pas de réseau : aucune partition de cette formation n\u2019est gardée sur ce téléphone.' : 'Impossible de charger les partitions pour le moment.'}</p>`;
+                console.warn('Partitions', f, e);
+                return;
+            }
+            ({ items, order } = copie);
+            horsLigne = true;
+        }
+        try {
             const tree = buildTree(items, f);
             box._orderSha = order.sha;
             box._cats = order.cats.map(c => ({ name: c.name }));
@@ -342,7 +405,10 @@ window.DLBPartitions = (() => {
             order.cats.forEach(c => c.dirs.forEach(n => box._assign.set(n, c.name)));
             box._tree = { dirs: applyOrder(tree.folders, order.names), files: tree.files, root: tree };
             tree.folders = box._tree.dirs;
+            box._horsLigne = horsLigne;
             render(box);
+            if (horsLigne) status(box, 'ok', 'Pas de réseau : seuls les morceaux gardés sur ce téléphone (coche verte) peuvent s\u2019ouvrir.');
+            else hlSynchro(box);
         } catch (e) {
             list.innerHTML = '<p class="members-empty"><i class="fas fa-triangle-exclamation"></i> Impossible de charger les partitions pour le moment.</p>';
             console.warn('Partitions', f, e);
@@ -350,6 +416,12 @@ window.DLBPartitions = (() => {
     }
 
     /* ---------- affichage ---------- */
+    function hlBouton(path, top) {
+        if (!top || !hlOk) return '';
+        const garde = hlGardes().has(path);
+        return `<button type="button" data-act="offline" class="part-hl${garde ? ' garde' : ''}" title="${garde ? 'Gardé sur ce téléphone (toucher pour le retirer)' : 'Garder hors connexion sur ce téléphone'}"><i class="fas ${garde ? 'fa-circle-check' : 'fa-cloud-arrow-down'}"></i></button>`;
+    }
+
     function fileHTML(it, top) {
         const sortable = top && top.sortable;
         return `
@@ -359,6 +431,7 @@ window.DLBPartitions = (() => {
                 <div class="part-actions">
                     <button type="button" data-act="open" title="Ouvrir"><i class="fas fa-eye"></i><span> Ouvrir</span></button>
                     <button type="button" data-act="dl" title="Télécharger"><i class="fas fa-download"></i></button>
+                    ${hlBouton(it.path, top)}
                     ${write && top && top.hasCats ? '<span class="part-catwrap"><button type="button" data-act="catmenu" title="Ranger dans une catégorie"><i class="fas fa-folder-tree"></i></button></span>' : ''}
                     ${write ? '<button type="button" data-act="rename" title="Renommer"><i class="fas fa-pen"></i></button>' : ''}
                     ${write ? '<button type="button" data-act="del" class="part-del" title="Supprimer"><i class="fas fa-trash"></i></button>' : ''}
@@ -374,7 +447,8 @@ window.DLBPartitions = (() => {
                 <summary>
                     ${sortable ? '<span class="part-grip" title="Glisser pour déplacer"><i class="fas fa-grip-vertical"></i></span>' : ''}
                     <i class="fas fa-folder part-icon"></i><i class="fas fa-folder-open part-icon"></i>
-                    <span class="part-meta"><strong>${esc(node.name)}</strong><small>${plural(countOf(node), 'partition')}${node.folders.length ? ' · ' + plural(node.folders.length, 'dossier') : ''}</small></span>
+                    <span class="part-meta"><strong>${esc(node.name)}</strong><small>${plural(countOf(node), 'partition')}${node.folders.length ? ' · ' + plural(node.folders.length, 'dossier') : ''}${top && hlGardes().has(node.path) ? ' · <span class="part-hl-ok">hors connexion</span>' : ''}</small></span>
+                    ${hlBouton(node.path, top)}
                     ${sortable && top.total > 1 ? `<span class="part-move">
                         <button type="button" data-act="up" title="Monter"${top.index === 0 ? ' disabled' : ''}><i class="fas fa-arrow-up"></i></button>
                         <button type="button" data-act="down" title="Descendre"${top.index === top.total - 1 ? ' disabled' : ''}><i class="fas fa-arrow-down"></i></button>
@@ -622,6 +696,42 @@ window.DLBPartitions = (() => {
 
         if (act === 'rename') { startRename(box, btn); return; }
 
+        if (act === 'offline') {
+            // bouton sur une ligne de PDF (premier niveau) ou sur l'en-tête d'un morceau
+            const itemEl = btn.closest('.part-item');
+            const path = itemEl ? itemEl.dataset.path : btn.closest('.part-folder').dataset.dir;
+            const node = itemEl ? null : findNode(box._tree.root, path);
+            const fichiers = node ? filesOf(node) : allFiles(box).filter(x => x.path === path);
+            const gardes = hlGardes();
+            const nom = node ? node.name : titleOf(path.split('/').pop());
+            if (gardes.has(path)) {
+                if (!armConfirm(btn)) return;
+                await hlRetirer(fichiers.map(x => x.path));
+                gardes.delete(path); hlEcrire(gardes);
+                status(box, 'ok', `« ${nom} » n'est plus gardé sur ce téléphone.`);
+                render(box);
+                return;
+            }
+            if (box._horsLigne) { status(box, 'err', 'Pas de réseau : reconnectez-vous pour garder ce morceau hors connexion.'); return; }
+            try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* rien */ }
+            btn.disabled = true;
+            const total = fichiers.reduce((n, x) => n + (x.size || 0), 0);
+            let n = 0;
+            try {
+                for (const it of fichiers) {
+                    status(box, 'ok', `Enregistrement de « ${nom} » sur ce téléphone… ${++n}/${fichiers.length}`);
+                    if ((await hlShaGarde(it.path)) !== it.sha) await hlMettre(it, await gh(it.path, { raw: true }));
+                }
+                gardes.add(path); hlEcrire(gardes);
+                status(box, 'ok', `« ${nom} » est disponible hors connexion (${sizeLabel(total)}).`);
+                render(box);
+            } catch {
+                btn.disabled = false;
+                status(box, 'err', n > 1 ? 'Enregistrement interrompu (réseau ou espace du téléphone). Réessayez.' : "Impossible d'enregistrer ce morceau pour le moment.");
+            }
+            return;
+        }
+
         if (act === 'up' || act === 'down') {
             moveInGroup(box, btn.closest('.part-folder').dataset.dir, act === 'up' ? -1 : 1);
             return;
@@ -704,7 +814,9 @@ window.DLBPartitions = (() => {
         if (win) win.document.write('<p style="font:16px sans-serif;padding:24px">Ouverture de la partition…</p>');
         btn.disabled = true;
         try {
-            const blob = await gh(path, { raw: true });
+            const garde = await hlLire(path);
+            if (!garde && box._horsLigne) throw new Error('hors ligne');
+            const blob = garde || await gh(path, { raw: true });
             const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
             if (win) win.location.href = url;
             else {
@@ -715,7 +827,7 @@ window.DLBPartitions = (() => {
             setTimeout(() => URL.revokeObjectURL(url), 60000);
         } catch {
             if (win) win.close();
-            status(box, 'err', "Impossible d'ouvrir la partition.");
+            status(box, 'err', box._horsLigne || navigator.onLine === false ? "Pas de réseau : cette partition n'est pas gardée sur ce téléphone." : "Impossible d'ouvrir la partition.");
         } finally {
             btn.disabled = false;
         }
@@ -946,7 +1058,7 @@ window.DLBPartitions = (() => {
                     }
                     return;
                 }
-                if (['deldir', 'up', 'down', 'rename', 'catmenu', 'setcat'].includes(btn.dataset.act)) e.preventDefault();  // ne pas replier le dossier
+                if (['deldir', 'up', 'down', 'rename', 'catmenu', 'setcat', 'offline'].includes(btn.dataset.act)) e.preventDefault();  // ne pas replier le dossier
                 if (btn.dataset.act === 'catmenu' || btn.dataset.act === 'setcat') e.stopPropagation();
                 onAction(box, btn);
             });

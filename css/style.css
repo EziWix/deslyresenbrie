@@ -1306,3 +1306,12 @@ html, body { overflow-x: clip; }
     .rte-sep { flex: 0 0 1px; }
     .rte .members-table { min-width: 0; }
 }
+
+/* partitions gardées hors connexion */
+.part-hl { font: inherit; cursor: pointer; width: 34px; height: 34px; border-radius: 9px; border: 2px solid var(--line); background: var(--cream); color: var(--muted); flex-shrink: 0; }
+.part-hl:hover { border-color: #2e7d4f; color: #2e7d4f; }
+.part-hl.garde { background: #e7f5ec; border-color: #9fd3b2; color: #2e7d4f; }
+.part-hl[data-confirm="1"] { background: var(--red); border-color: var(--red); color: #fff; }
+.part-hl-ok { color: #2e7d4f; font-weight: 700; }
+.part-actions .part-hl { width: auto; min-width: 34px; height: auto; padding: 6px 10px; }
+@media (max-width: 600px) { .part-folder > summary > .part-hl { order: 3; flex: 1 1 28px; max-width: 64px; height: 44px; margin-top: 10px; } }
