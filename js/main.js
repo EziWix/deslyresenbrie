@@ -556,3 +556,78 @@ function initGuestbook() {
         });
     }
 }
+
+
+/* =========================================================
+   Application installable (PWA)
+   - service worker (sw.js) : site plus rapide, pages déjà vues lisibles hors connexion
+   - bouton « Installer l'appli » (Android / ordinateur) quand le navigateur le permet
+   - sur iPhone : petite bulle qui explique « Partager → Sur l'écran d'accueil »
+   ========================================================= */
+(() => {
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+    }
+
+    const installee = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (installee) { document.documentElement.classList.add('en-appli'); return; }
+
+    const memo = {
+        get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* rien */ } },
+    };
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const mobile = window.matchMedia('(max-width: 900px)').matches;
+    let invite = null;
+
+    function bulleIOS() {
+        if (document.querySelector('.app-ios')) return;
+        document.body.insertAdjacentHTML('beforeend', `
+            <div class="app-ios" role="dialog" aria-label="Installer l'appli sur iPhone">
+                <button type="button" class="app-x" aria-label="Fermer"><i class="fas fa-xmark"></i></button>
+                <img src="images/appli/icon-192.png" alt="" width="48" height="48">
+                <div>
+                    <strong>Installer l'appli Des Lyres en Brie</strong>
+                    <p>Dans Safari, touchez <i class="fas fa-arrow-up-from-bracket"></i> <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>.</p>
+                </div>
+            </div>`);
+        const b = document.querySelector('.app-ios');
+        b.querySelector('.app-x').addEventListener('click', () => b.remove());
+    }
+
+    async function installer() {
+        if (invite) {
+            invite.prompt();
+            const choix = await invite.userChoice.catch(() => null);
+            invite = null;
+            if (choix && choix.outcome === 'accepted') cacher();
+        } else if (ios) { document.querySelector('.app-chip')?.remove(); bulleIOS(); }
+    }
+
+    // petite pastille sur téléphone, une fois par appareil tant qu'elle n'a pas été fermée
+    function pastille() {
+        if (!mobile || memo.get('appli-pastille') === 'fermee' || document.querySelector('.app-chip')) return;
+        document.body.insertAdjacentHTML('beforeend', `
+            <div class="app-chip">
+                <button type="button" class="app-chip-go" data-app-install><img src="images/appli/icon-192.png" alt="" width="26" height="26"> Installer l'appli</button>
+                <button type="button" class="app-x" aria-label="Ne plus proposer"><i class="fas fa-xmark"></i></button>
+            </div>`);
+        const c = document.querySelector('.app-chip');
+        c.querySelector('[data-app-install]').addEventListener('click', installer);
+        c.querySelector('.app-x').addEventListener('click', () => { memo.set('appli-pastille', 'fermee'); c.remove(); });
+        setTimeout(() => c.classList.add('vue'), 1500);
+    }
+
+    function montrer() {
+        document.querySelectorAll('.app-install-li').forEach(li => { li.hidden = false; });
+        pastille();
+    }
+    function cacher() {
+        document.querySelectorAll('.app-install-li, .app-chip, .app-ios').forEach(el => el.hidden = true);
+    }
+
+    document.addEventListener('click', e => { if (e.target.closest('.app-install-link[data-app-install]')) installer(); });
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; montrer(); });
+    window.addEventListener('appinstalled', cacher);
+    if (ios && !/crios|fxios|edgios/i.test(navigator.userAgent)) montrer();  // Safari iPhone : pas d'invite automatique
+})();

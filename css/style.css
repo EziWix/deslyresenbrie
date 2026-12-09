@@ -1086,3 +1086,33 @@ html.parade-full-lock .noel-snow { display: none; }
 .rte ul, .rte ol { margin: 4px 0 4px 22px; }
 .ed-suppr-fiche:hover, .ed-suppr-fiche.arme { background: var(--red); color: #fff; }
 @media (max-width: 760px) { .fiche-champs { grid-template-columns: 1fr 1fr; } .fiche-champ.large { grid-column: 1 / -1; } }
+
+/* =========================================================
+   Application installable : bouton, pastille, bulle iPhone
+   ========================================================= */
+.app-install-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.app-install-link:hover { color: var(--red-hi); }
+.app-chip {
+    position: fixed; left: 50%; bottom: 16px; z-index: 300; display: flex; align-items: center; gap: 2px;
+    transform: translate(-50%, 140%); transition: transform .45s var(--ease);
+    background: var(--ink); border: 1px solid var(--line-d); border-radius: 999px; padding: 5px 5px 5px 6px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.app-chip.vue { transform: translate(-50%, 0); }
+.app-chip-go { white-space: nowrap; display: flex; align-items: center; gap: 10px; background: var(--red); color: #fff; border: 0; border-radius: 999px; padding: 6px 16px 6px 6px; font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.app-chip-go img { border-radius: 8px; }
+.app-x { background: none; border: 0; color: var(--on-dark-dim); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font-size: 1rem; }
+.app-x:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.app-ios {
+    position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 310; display: flex; gap: 14px; align-items: center;
+    background: #fff; color: var(--text); border-radius: 18px; padding: 16px 44px 16px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+    animation: app-ios-in .35s var(--ease);
+}
+.app-ios img { border-radius: 12px; flex-shrink: 0; }
+.app-ios strong { display: block; font-size: .95rem; }
+.app-ios p { font-size: .86rem; color: var(--muted); margin: 2px 0 0; line-height: 1.45; }
+.app-ios p i { color: #0a84ff; }
+.app-ios .app-x { position: absolute; top: 6px; right: 6px; color: var(--muted); }
+.app-ios::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+@keyframes app-ios-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+html.parade-full-lock .app-chip, html.parade-full-lock .app-ios { display: none; }
