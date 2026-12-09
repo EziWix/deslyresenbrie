@@ -1137,6 +1137,8 @@ html.parade-full-lock .app-chip, html.parade-full-lock .app-ios { display: none;
 @media (display-mode: standalone) { @view-transition { navigation: auto; } }
 @media (max-width: 1000px) {
     html.en-appli { --header-h: calc(54px + env(safe-area-inset-top)); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    /* iPhone : la barre d'état (heure, batterie) est transparente, la barre sombre de l'appli passe dessous */
+    html.en-appli { background-color: var(--ink); }
     html.en-appli a, html.en-appli button { -webkit-touch-callout: none; }
 
     /* barre du haut : pleine largeur, collée en haut, le logo au centre */
