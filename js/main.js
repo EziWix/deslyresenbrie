@@ -600,22 +600,25 @@ function initGuestbook() {
             invite.prompt();
             const choix = await invite.userChoice.catch(() => null);
             invite = null;
-            if (choix && choix.outcome === 'accepted') cacher();
-        } else if (ios) { document.querySelector('.app-chip')?.remove(); bulleIOS(); }
+            if (choix && choix.outcome === 'accepted') { memo.set('appli-pastille', 'fermee'); cacher(); }
+        } else if (ios) { memo.set('appli-pastille', 'fermee'); document.querySelector('.app-chip')?.remove(); bulleIOS(); }
     }
 
     // petite pastille sur téléphone, une fois par appareil tant qu'elle n'a pas été fermée
+    // bandeau en bas de l'écran, façon bannière d'appli ; fermé = plus jamais proposé sur cet appareil
     function pastille() {
         if (!mobile || memo.get('appli-pastille') === 'fermee' || document.querySelector('.app-chip')) return;
         document.body.insertAdjacentHTML('beforeend', `
-            <div class="app-chip">
-                <button type="button" class="app-chip-go" data-app-install><img src="images/appli/icon-192.png" alt="" width="26" height="26"> Installer l'appli</button>
+            <div class="app-chip" role="dialog" aria-label="Installer l'application">
                 <button type="button" class="app-x" aria-label="Ne plus proposer"><i class="fas fa-xmark"></i></button>
+                <img class="app-chip-icon" src="images/appli/icon-192.png" alt="" width="44" height="44">
+                <span class="app-chip-txt"><strong>Des Lyres en Brie</strong><small>Notre appli, gratuite</small></span>
+                <button type="button" class="app-chip-go" data-app-install>Installer</button>
             </div>`);
         const c = document.querySelector('.app-chip');
         c.querySelector('[data-app-install]').addEventListener('click', installer);
-        c.querySelector('.app-x').addEventListener('click', () => { memo.set('appli-pastille', 'fermee'); c.remove(); });
-        setTimeout(() => c.classList.add('vue'), 1500);
+        c.querySelector('.app-x').addEventListener('click', () => { memo.set('appli-pastille', 'fermee'); c.classList.remove('vue'); setTimeout(() => c.remove(), 400); });
+        setTimeout(() => c.classList.add('vue'), 2500);
     }
 
     function montrer() {
@@ -628,6 +631,6 @@ function initGuestbook() {
 
     document.addEventListener('click', e => { if (e.target.closest('.app-install-link[data-app-install]')) installer(); });
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; montrer(); });
-    window.addEventListener('appinstalled', cacher);
+    window.addEventListener('appinstalled', () => { memo.set('appli-pastille', 'fermee'); cacher(); });
     if (ios && !/crios|fxios|edgios/i.test(navigator.userAgent)) montrer();  // Safari iPhone : pas d'invite automatique
 })();
