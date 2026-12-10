@@ -532,6 +532,28 @@ window.DLBPartitions = (() => {
     }
 
     // Glisser-déposer des morceaux de premier niveau (éditeurs) : ordre + changement de catégorie
+    // Pendant un glisser-déposer : la page défile toute seule quand la souris approche du haut ou du bas
+    const autoScroll = (() => {
+        let y = null, actif = false, raf = 0;
+        document.addEventListener('dragover', e => { if (actif) y = e.clientY; });
+        function boucle() {
+            if (!actif) return;
+            if (y !== null) {
+                const haut = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 90) + 30;
+                const bas = window.innerHeight - (document.documentElement.classList.contains('en-appli') ? 120 : 70);
+                let v = 0;
+                if (y < haut) v = -Math.min(28, (haut - y) / 3 + 4);
+                else if (y > bas) v = Math.min(28, (y - bas) / 3 + 4);
+                if (v) window.scrollBy(0, v);
+            }
+            raf = requestAnimationFrame(boucle);
+        }
+        return {
+            start() { if (!actif) { actif = true; y = null; raf = requestAnimationFrame(boucle); } },
+            stop() { actif = false; y = null; cancelAnimationFrame(raf); },
+        };
+    })();
+
     function enableDrag(box, list) {
         let dragged = null;
         const snapshot = () => box._tree.dirs.concat(box._tree.files).map(d => d.path + '>' + catOf(box, d)).join('|');
@@ -557,10 +579,12 @@ window.DLBPartitions = (() => {
                 if (e.target !== det) return;
                 dragged = det;
                 det.classList.add('dragging');
+                autoScroll.start();
                 e.dataTransfer.effectAllowed = 'move';
                 e.dataTransfer.setData('text/plain', det.dataset.dir || det.dataset.path);
             });
             det.addEventListener('dragend', () => {
+                autoScroll.stop();
                 det.classList.remove('dragging');
                 list.querySelectorAll('.drop-over').forEach(x => x.classList.remove('drop-over'));
                 if (!dragged) return;
@@ -582,7 +606,6 @@ window.DLBPartitions = (() => {
             const into = e => {
                 if (!dragged) return;
                 e.preventDefault();
-                if (target && !target.classList.contains('open')) target.classList.add('open');
                 if (dragged.parentNode !== body || e.currentTarget === head) body.appendChild(dragged);
                 list.querySelectorAll('.drop-over').forEach(x => x.classList.remove('drop-over'));
                 (target || body).classList.add('drop-over');

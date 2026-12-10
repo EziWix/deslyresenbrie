@@ -2,9 +2,9 @@
    - pages : réseau d'abord (toujours à jour), copie de secours hors connexion
    - css / js / images / polices : servis depuis le cache, rafraîchis en arrière-plan
    - jamais en cache : sons (mp3), et tout ce qui n'est pas le site ou ses polices (GitHub, Google, billetteries…) */
-const CACHE = 'dlb-v75';
+const CACHE = 'dlb-v76';
 const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'livre-dor', 'contact', 'membres', 'appli'];
-const FICHIERS = ['css/style.css?v=75', 'js/data.js?v=75', 'js/main.js?v=75', 'js/noel.js?v=75',
+const FICHIERS = ['css/style.css?v=76', 'js/data.js?v=76', 'js/main.js?v=76', 'js/noel.js?v=76',
     'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'manifest.webmanifest'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
 
