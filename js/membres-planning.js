@@ -165,6 +165,83 @@ window.DLBPlanning = (() => {
         rendrePlanning();
         rendreInfos();
         rendreFiches();
+        rendreNotifs();
+    }
+
+    /* =========================================================
+       NOTIFICATIONS : interrupteur « membres » pour tous,
+       et formulaire d'envoi en mode éditeur. Envoyer = écrire
+       _site/notification.json dans le dépôt privé : le service
+       d'envoi (GitHub Actions) part tout seul à chaque écriture.
+       ========================================================= */
+    const FICHIER_NOTIF = '_site/notification.json';
+    function rendreNotifs() {
+        if (!window.DLBNotifs) return;
+        const tabs = root.querySelector('.members-tabs');
+        if (!tabs) return;
+        let carte = root.querySelector('.notifs-membres');
+        if (!carte) {
+            tabs.insertAdjacentHTML('beforebegin', '<button type="button" class="notifs-membres notifs-carte" data-notifs="membres"></button>');
+            carte = root.querySelector('.notifs-membres');
+        }
+        window.DLBNotifs.rendre(root);
+        if (!write || root.querySelector('.notif-envoi')) return;
+        tabs.insertAdjacentHTML('beforebegin', `
+            <details class="notif-envoi members-box">
+                <summary><i class="fas fa-paper-plane"></i> Envoyer une notification</summary>
+                <form class="notif-form">
+                    <label>À qui
+                        <select name="canal">
+                            <option value="membres">Aux membres</option>
+                            <option value="tous">À tout le monde (membres et public)</option>
+                        </select>
+                    </label>
+                    <label>Titre <input name="titre" maxlength="60" required placeholder="Répétition annulée ce soir"></label>
+                    <label>Message <textarea name="texte" maxlength="240" rows="3" required placeholder="La salle n'est pas disponible, on se retrouve jeudi."></textarea></label>
+                    <label>Ouvrir en touchant la notification
+                        <select name="url">
+                            <option value="membres">L'espace membres</option>
+                            <option value="agenda">L'agenda</option>
+                            <option value="./">L'accueil</option>
+                        </select>
+                    </label>
+                    <p class="notif-apercu"><img src="images/appli/icon-192.png" alt="" width="36" height="36"><span><strong data-ap="titre">Titre</strong><small data-ap="texte">Message</small></span></p>
+                    <div class="notif-actions"><span class="notif-msg" role="status"></span><button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Envoyer</button></div>
+                </form>
+            </details>`);
+        const form = root.querySelector('.notif-form'), msg = form.querySelector('.notif-msg');
+        const apercu = () => {
+            form.querySelector('[data-ap="titre"]').textContent = form.titre.value.trim() || 'Titre';
+            form.querySelector('[data-ap="texte"]').textContent = form.texte.value.trim() || 'Message';
+        };
+        form.addEventListener('input', apercu);
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const notif = {
+                canal: form.canal.value, titre: form.titre.value.trim(), texte: form.texte.value.trim(),
+                url: form.url.value, demande_le: new Date().toISOString(),
+            };
+            if (!notif.titre || !notif.texte) return;
+            const qui = notif.canal === 'tous' ? 'tout le monde' : 'les membres';
+            if (!confirm(`Envoyer « ${notif.titre} » à ${qui} ?`)) return;
+            const bouton = form.querySelector('button[type="submit"]');
+            bouton.disabled = true; msg.textContent = 'Envoi…'; msg.className = 'notif-msg';
+            try {
+                let sha;
+                const r = await fetch(`${API}/repos/${write.depot}/contents/${FICHIER_NOTIF}`, { cache: 'no-store', headers: headers(write) });
+                if (r.ok) sha = (await r.json()).sha; else if (r.status !== 404) throw new Error(`GitHub ${r.status}`);
+                const res = await fetch(`${API}/repos/${write.depot}/contents/${FICHIER_NOTIF}`, {
+                    method: 'PUT', headers: headers(write, true),
+                    body: JSON.stringify({ message: `Notification : ${notif.titre}`, content: utf8ToB64(JSON.stringify(notif, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
+                });
+                if (!res.ok) throw new Error(`GitHub ${res.status}`);
+                msg.textContent = 'Envoyée ! Elle arrive sur les téléphones d\'ici une minute.'; msg.className = 'notif-msg ok';
+                form.reset(); apercu();
+            } catch (err) {
+                msg.textContent = `Échec de l'envoi (${err.message}). Réessayez.`; msg.className = 'notif-msg err';
+            }
+            bouton.disabled = false;
+        });
     }
 
     /* =========================================================

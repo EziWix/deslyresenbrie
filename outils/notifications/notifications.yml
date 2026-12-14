@@ -1,0 +1,54 @@
+# Notifications de l'appli Des Lyres en Brie (copie de référence : outils/notifications/ du site).
+# Dans le dépôt privé des partitions : .github/workflows/notifications.yml
+#  - écriture de _site/notification.json (bouton « Envoyer une notification » du mode éditeur) -> envoi immédiat
+#  - tous les jours vers 18 h (19 h en été) -> rappels de la veille
+#  - à la main (onglet Actions > Notifications > Run workflow) -> message de test
+name: Notifications
+
+on:
+  push:
+    branches: [main]
+    paths: ['_site/notification.json']
+  schedule:
+    - cron: '0 17 * * *'
+  workflow_dispatch:
+    inputs:
+      titre:
+        description: Titre du message de test
+        default: Test des notifications
+      texte:
+        description: Texte
+        default: Si vous lisez ceci, les notifications marchent !
+      canal:
+        description: "tous, membres ou public"
+        default: tous
+
+concurrency: notifications
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            _site
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Envoyer
+        env:
+          VAPID_PRIVEE: ${{ secrets.VAPID_PRIVEE }}
+          CLE_ENVOI: ${{ secrets.CLE_ENVOI }}
+          TITRE: ${{ inputs.titre }}
+          TEXTE: ${{ inputs.texte }}
+          CANAL: ${{ inputs.canal }}
+        run: |
+          case "${{ github.event_name }}" in
+            push) node .github/notifications/envoyer.mjs message ;;
+            schedule) node .github/notifications/envoyer.mjs rappels ;;
+            *) node .github/notifications/envoyer.mjs test "$TITRE" "$TEXTE" "$CANAL" ;;
+          esac

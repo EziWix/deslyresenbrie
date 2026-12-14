@@ -71,6 +71,12 @@ const WEB3FORMS_KEY = "";
 const CLASSEMENT_URL = "https://script.google.com/macros/s/AKfycbzGCCoLnuYByTmV8D2X0AY-sOxsxoVnFBMJ6NQp_o1QbYcBkZ6NhVJbfTr_7jUXlr7e/exec";
 
 /*
+   Notifications de l'appli : clé publique d'envoi (créée par outils/cles-notifications.mjs).
+   Les abonnés sont gardés par le script Google ci-dessus (CLASSEMENT_URL).
+   Vide = notifications désactivées.
+*/
+const NOTIFS_CLE = "BHwkADUN96EVONHv7QAoR75N1jjr3HdYjpJt7Si3EPlRle-9kRxKCrSndlsyWcFRwfbodAw60zYYdPe1D35zEUA";
+/*
    Mode Noël : neige, guirlande lumineuse, bonnet sur la lyre, message de fêtes
    et version enneigée du jeu. Mettre false pour le retirer (après les fêtes).
 */

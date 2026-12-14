@@ -2,10 +2,10 @@
    - pages : réseau d'abord (toujours à jour), copie de secours hors connexion
    - css / js / images / polices : servis depuis le cache, rafraîchis en arrière-plan
    - jamais en cache : sons (mp3), et tout ce qui n'est pas le site ou ses polices (GitHub, Google, billetteries…) */
-const CACHE = 'dlb-v76';
+const CACHE = 'dlb-v77';
 const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'livre-dor', 'contact', 'membres', 'appli'];
-const FICHIERS = ['css/style.css?v=76', 'js/data.js?v=76', 'js/main.js?v=76', 'js/noel.js?v=76',
-    'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'manifest.webmanifest'];
+const FICHIERS = ['css/style.css?v=77', 'js/data.js?v=77', 'js/main.js?v=77', 'js/noel.js?v=77', 'js/notifs.js?v=77',
+    'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'images/appli/badge-96.png', 'manifest.webmanifest'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', e => {
@@ -49,5 +49,30 @@ self.addEventListener('fetch', e => {
             return r;
         }).catch(() => enCache);
         return enCache || reseau;
+    }));
+});
+
+// notifications (envoyées par le service d'envoi : { titre, texte, url, tag })
+self.addEventListener('push', e => {
+    let d = {};
+    try { d = e.data ? e.data.json() : {}; } catch (err) { d = { texte: e.data ? e.data.text() : '' }; }
+    e.waitUntil(self.registration.showNotification(d.titre || 'Des Lyres en Brie', {
+        body: d.texte || '',
+        icon: 'images/appli/icon-192.png',
+        badge: 'images/appli/badge-96.png',
+        lang: 'fr',
+        tag: d.tag || undefined,
+        renotify: !!d.tag,
+        data: { url: d.url || './' },
+    }));
+});
+
+self.addEventListener('notificationclick', e => {
+    e.notification.close();
+    const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(fenetres => {
+        const f = fenetres.find(w => w.url.startsWith(self.registration.scope) && 'focus' in w);
+        if (f) return f.focus().then(w => (w && w.navigate ? w.navigate(url).catch(() => w) : w));
+        return self.clients.openWindow(url);
     }));
 });

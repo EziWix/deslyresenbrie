@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-VERSION = 76  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
+VERSION = 77  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
 
 NAV = [
     ("index.html", "fa-house", "Accueil"),
@@ -55,6 +55,7 @@ def tabbar(page):
         <div class="app-sheet-panel" role="dialog" aria-label="Plus de pages">
             <span class="app-sheet-poignee"></span>
 {lignes}
+            <button type="button" class="app-row app-row-notifs" data-notifs="public"></button>
         </div>
     </div>
     <nav class="app-tabs" aria-label="Navigation de l'application">
@@ -159,6 +160,7 @@ def footer(extra_scripts, page=""):
                         <li><a href="mailto:contact@deslyresenbrie.fr"><i class="far fa-envelope"></i> contact@deslyresenbrie.fr</a></li>
                         <li><a href="{MAPS}" target="_blank" rel="noopener"><i class="fas fa-location-dot"></i> Rue des Carrières<br>77169 Boissy-le-Châtel</a></li>
                         <li><a href="contact.html"><i class="fas fa-paper-plane"></i> Nous écrire</a></li>
+                        <li class="notifs-li" hidden><button type="button" class="app-install-link notifs-lien" data-notifs="public"></button></li>
                         <li class="app-install-li" hidden><button type="button" class="app-install-link" data-app-install><i class="fas fa-mobile-screen-button"></i> Installer l'appli</button></li>
                     </ul>
                 </div>
@@ -174,6 +176,7 @@ def footer(extra_scripts, page=""):
 
 {tabbar(page)}    <script src="js/data.js?v={VERSION}"></script>
     <script src="js/noel.js?v={VERSION}"></script>
+    <script src="js/notifs.js?v={VERSION}"></script>
 {extra}    <script src="js/main.js?v={VERSION}"></script>
 </body>
 </html>
@@ -197,7 +200,7 @@ def rebuild(path):
     main = re.search(r"<main>(.*)</main>", src, re.S).group(1)
     tail = src[src.index("</main>"):]
     scripts = [s for s in re.findall(r"<script\b.*?</script>", tail, re.S)
-               if "js/data.js" not in s and "js/main.js" not in s and "js/noel.js" not in s]
+               if "js/data.js" not in s and "js/main.js" not in s and "js/noel.js" not in s and "js/notifs.js" not in s]
     page = head(title, desc, robots) + header(path.name) + "    <main>" + main + "</main>\n" + footer(scripts, path.name)
     page = clean_links(page)
     path.write_text(page, encoding="utf-8", newline="\n")
@@ -210,8 +213,8 @@ SW = r"""/* Service worker de l'application Des Lyres en Brie : généré par ou
    - jamais en cache : sons (mp3), et tout ce qui n'est pas le site ou ses polices (GitHub, Google, billetteries…) */
 const CACHE = 'dlb-v__VERSION__';
 const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'livre-dor', 'contact', 'membres', 'appli'];
-const FICHIERS = ['css/style.css?v=__VERSION__', 'js/data.js?v=__VERSION__', 'js/main.js?v=__VERSION__', 'js/noel.js?v=__VERSION__',
-    'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'manifest.webmanifest'];
+const FICHIERS = ['css/style.css?v=__VERSION__', 'js/data.js?v=__VERSION__', 'js/main.js?v=__VERSION__', 'js/noel.js?v=__VERSION__', 'js/notifs.js?v=__VERSION__',
+    'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'images/appli/badge-96.png', 'manifest.webmanifest'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', e => {
@@ -255,6 +258,31 @@ self.addEventListener('fetch', e => {
             return r;
         }).catch(() => enCache);
         return enCache || reseau;
+    }));
+});
+
+// notifications (envoyées par le service d'envoi : { titre, texte, url, tag })
+self.addEventListener('push', e => {
+    let d = {};
+    try { d = e.data ? e.data.json() : {}; } catch (err) { d = { texte: e.data ? e.data.text() : '' }; }
+    e.waitUntil(self.registration.showNotification(d.titre || 'Des Lyres en Brie', {
+        body: d.texte || '',
+        icon: 'images/appli/icon-192.png',
+        badge: 'images/appli/badge-96.png',
+        lang: 'fr',
+        tag: d.tag || undefined,
+        renotify: !!d.tag,
+        data: { url: d.url || './' },
+    }));
+});
+
+self.addEventListener('notificationclick', e => {
+    e.notification.close();
+    const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(fenetres => {
+        const f = fenetres.find(w => w.url.startsWith(self.registration.scope) && 'focus' in w);
+        if (f) return f.focus().then(w => (w && w.navigate ? w.navigate(url).catch(() => w) : w));
+        return self.clients.openWindow(url);
     }));
 });
 """
