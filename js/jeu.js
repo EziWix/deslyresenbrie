@@ -26,11 +26,12 @@
     const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const NOEL = typeof MODE_NOEL !== 'undefined' && !!MODE_NOEL;
     const TOWN_EVERY = 300; // mètres
+    const BOOST_MULT = 2, BOOST_DUREE = 10; // bonus « ×2 » ramassé au sol : notes ×2 pendant 10 s
     const INSTRUMENTS = ['trompette', 'caisse', 'sax', 'tuba', 'trombone', 'trompette', 'cymbales', 'sax', 'caisse', 'tuba', 'trompette', 'trombone'];
 
     const C = {
         red: '#e3131f', redHi: '#ff5a63', redSh: '#9a0912', ink: '#16090b', cream: '#fff6f2',
-        gold: '#f2c14e', goldSh: '#b8861b', road: '#4a3f41', roadLine: 'rgba(255,246,242,.55)',
+        gold: '#f2c14e', goldSh: '#b8861b', boost: '#9b3fe0', road: '#4a3f41', roadLine: 'rgba(255,246,242,.55)',
         walk: '#c9b8b3', walkSh: '#b3a19c',
     };
 
@@ -129,7 +130,7 @@
             majorX: W / 2, targetX: W / 2,
             rowX: [W / 2, W / 2, W / 2, W / 2],
             band: INSTRUMENTS.slice(0, START_MUSICIANS),
-            align: 0, mult: 1,
+            align: 0, mult: 1, boost: 0,
             objs: [], fx: [], decor: [], crowd: [],
             nextSpawn: 420, spawnFlip: 0,
             nextTown: TOWN_EVERY, townIdx: 0, town: 'Boissy-le-Châtel',
@@ -192,6 +193,11 @@
         const n = g.band.length;
         if (n < MAX_MUSICIANS && Math.random() < .14) {
             g.objs.push({ type: 'lyre', x: freeX(30), y: -40, r: 14, bonus: true });
+            return;
+        }
+        // bonus ×2 : notes à 20 points pendant 10 s (jamais deux à la fois)
+        if (g.boost <= 0 && !g.objs.some(o => o.type === 'x2') && g.dist > 600 && Math.random() < .09) {
+            g.objs.push({ type: 'x2', x: freeX(30), y: -40, r: 15, bonus: true });
             return;
         }
         const shape = Math.random();
@@ -327,10 +333,14 @@
                     o.done = true;
                     if (o.type === 'note') {
                         g.notes++;
-                        const pts = 10 * g.mult;
+                        const pts = 10 * g.mult * (g.boost > 0 ? BOOST_MULT : 1);
                         g.score += pts;
                         g.fx.push({ kind: 'text', x: o.x, y: o.y, text: `+${pts}`, t: .8, color: C.gold });
                         bip(880 + (g.notes % 5) * 110, .09, 'sine', .08);
+                    } else if (o.type === 'x2') {
+                        g.boost = BOOST_DUREE;
+                        g.fx.push({ kind: 'text', x: o.x, y: o.y, text: `Notes ×${BOOST_MULT} !`, t: 1.3, color: C.boost, big: true });
+                        bip(660, .1, 'square', .07); setTimeout(() => bip(990, .1, 'square', .07), 80); setTimeout(() => bip(1320, .18, 'square', .07), 160);
                     } else {
                         if (g.band.length < MAX_MUSICIANS) {
                             g.band.push(INSTRUMENTS[g.band.length % INSTRUMENTS.length]);
@@ -362,6 +372,10 @@
         }
         g.fx = g.fx.filter(f => f.t > 0);
         if (g.toast) { g.toast.t -= dt; if (g.toast.t <= 0) g.toast = null; }
+        if (g.boost > 0) {
+            g.boost = Math.max(0, g.boost - dt);
+            if (g.boost === 0) g.fx.push({ kind: 'text', x: g.majorX, y: MAJOR_Y - 40, text: 'Fin du ×2', t: 1, color: '#fff' });
+        }
         g.shake = Math.max(0, g.shake - dt);
         g.flash = Math.max(0, g.flash - dt);
     }
@@ -493,7 +507,7 @@
             case 'note': {
                 const bob = Math.sin(g.t * 5 + o.ph) * 3;
                 ctx.translate(x, y + bob);
-                ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill();
+                ctx.fillStyle = g.boost > 0 ? 'rgba(168,85,247,.45)' : 'rgba(242,193,78,.25)'; ctx.beginPath(); ctx.arc(0, 0, g.boost > 0 ? 16 : 14, 0, 7); ctx.fill();
                 ctx.fillStyle = C.gold; ctx.strokeStyle = C.goldSh; ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.ellipse(-3, 5, 5.5, 4, -.4, 0, 7); ctx.fill(); ctx.stroke();
                 ctx.fillRect(1.5, -9, 2.2, 15);
@@ -512,6 +526,17 @@
                 for (const sx of [-3, 0, 3]) { ctx.beginPath(); ctx.moveTo(sx, -7); ctx.lineTo(sx, 7); ctx.stroke(); }
                 ctx.fillStyle = C.red; ctx.font = '700 11px Poppins, sans-serif'; ctx.textAlign = 'center';
                 ctx.fillText('+1', 0, 30);
+                break;
+            }
+            case 'x2': {
+                const s = 1 + Math.sin(g.t * 7) * .1;
+                ctx.translate(x, y); ctx.scale(s, s);
+                ctx.fillStyle = 'rgba(168,85,247,.3)'; ctx.beginPath(); ctx.arc(0, 0, 23, 0, 7); ctx.fill();
+                ctx.fillStyle = C.boost; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+                ctx.rotate(Math.sin(g.t * 3) * .15);
+                ctx.fillStyle = '#fff'; ctx.font = "400 17px 'Paytone One', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(`×${BOOST_MULT}`, 0, 1);
                 break;
             }
             case 'arche':
@@ -684,6 +709,14 @@
             const p = (g.align % 3) / 3;
             ctx.fillStyle = 'rgba(22,9,11,.55)'; roundRect(W / 2 - 50, 62, 100, 8, 4); ctx.fill();
             ctx.fillStyle = C.gold; roundRect(W / 2 - 50, 62, Math.max(8, 100 * p), 8, 4); ctx.fill();
+        }
+        if (g.boost > 0) {
+            // bonus ×2 : pastille + jauge qui se vide
+            const bx = 18, by = 60, bw = 112;
+            ctx.fillStyle = C.boost; roundRect(bx, by, bw, 26, 13); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.3)'; roundRect(bx + 4, by + 19, (bw - 8) * g.boost / BOOST_DUREE, 4, 2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = "400 13px 'Paytone One', sans-serif";
+            ctx.fillText(`NOTES ×${BOOST_MULT} · ${Math.ceil(g.boost)}s`, bx + bw / 2, by + 11);
         }
         if (g.toast) {
             const a = clamp(g.toast.t / .4, 0, 1);
