@@ -1,8 +1,9 @@
 /* =========================================================
    La Grande Parade : mini-jeu du marching band (canvas 2D).
    Le tambour-major mène, les rangs suivent avec un temps de
-   retard : bouger vite désaligne la troupe. Un obstacle touché
-   = un musicien qui quitte le défilé. Plus de musiciens = fin.
+   retard. Une série de notes sans choc fait monter le
+   multiplicateur jusqu'à ×4. Un obstacle touché = un musicien
+   qui quitte le défilé (et la série retombe). Plus de musiciens = fin.
    ========================================================= */
 (() => {
     const canvas = document.getElementById('parade');
@@ -26,6 +27,7 @@
     const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const NOEL = typeof MODE_NOEL !== 'undefined' && !!MODE_NOEL;
     const TOWN_EVERY = 300; // mètres
+    const SERIE_PALIER = 10; // notes d'affilée (sans choc) pour gagner +1 au multiplicateur, jusqu'à ×4
     const BOOST_MULT = 2, BOOST_DUREE = 10; // bonus « ×2 » ramassé au sol : notes ×2 pendant 10 s
     const INSTRUMENTS = ['trompette', 'caisse', 'sax', 'tuba', 'trombone', 'trompette', 'cymbales', 'sax', 'caisse', 'tuba', 'trompette', 'trombone'];
 
@@ -130,7 +132,7 @@
             majorX: W / 2, targetX: W / 2,
             rowX: [W / 2, W / 2, W / 2, W / 2],
             band: INSTRUMENTS.slice(0, START_MUSICIANS),
-            align: 0, mult: 1, boost: 0,
+            serie: 0, mult: 1, boost: 0,
             objs: [], fx: [], decor: [], crowd: [],
             nextSpawn: 420, spawnFlip: 0,
             nextTown: TOWN_EVERY, townIdx: 0, town: 'Boissy-le-Châtel',
@@ -171,17 +173,15 @@
     function spawnObstacles(level) {
         const roll = Math.random();
         const y = -70;
-        if (roll < .26) {                           // plots
+        if (roll < .3) {                            // plots
             const n = 1 + Math.floor(rand(0, 1.6 + level));
             for (let i = 0; i < Math.min(n, 4); i++) g.objs.push({ type: 'cone', x: freeX(16), y: y - i * rand(0, 40), r: 11 });
-        } else if (roll < .44) {                    // flaque
-            g.objs.push({ type: 'flaque', x: freeX(40), y, w: rand(54, 80), h: 26 });
-        } else if (roll < .66) {                    // barrière Vauban avec un passage
+        } else if (roll < .56) {                    // barrière Vauban avec un passage
             const gap = clamp(150 - level * 22, 104, 150);
             const gx = rand(ROAD_L + 10, ROAD_R - 10 - gap);
             if (gx - ROAD_L > 8) g.objs.push({ type: 'barriere', x: ROAD_L, y, w: gx - ROAD_L, h: 14 });
             if (ROAD_R - (gx + gap) > 8) g.objs.push({ type: 'barriere', x: gx + gap, y, w: ROAD_R - gx - gap, h: 14 });
-        } else if (roll < .84) {                    // voiture garée contre le trottoir
+        } else if (roll < .8) {                     // voiture garée contre le trottoir
             const left = Math.random() < .5;
             g.objs.push({ type: 'voiture', x: left ? ROAD_L + 4 : ROAD_R - 54, y: y - 40, w: 50, h: 90, color: pick(['#2f6fb5', '#ececec', '#3b3b3b', '#3b9a5b', '#f2c14e']) });
         } else {                                     // vélo qui traverse
@@ -225,7 +225,6 @@
         return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
     }
     function touches(o, x, y, r) {
-        if (o.type === 'flaque') return hitCircleRect(x, y, r, { x: o.x - o.w / 2 + 6, y: o.y - o.h / 2 + 4, w: o.w - 12, h: o.h - 8 });
         if (o.w) return hitCircleRect(x, y, r, o);
         return (x - o.x) ** 2 + (y - o.y) ** 2 < (r + o.r) ** 2;
     }
@@ -234,7 +233,8 @@
         const inst = g.band.splice(index, 1)[0];
         g.fx.push({ kind: 'fall', x, y, vx: x < W / 2 ? -140 : 140, vy: -60, rot: 0, t: 1.2, inst });
         g.fx.push({ kind: 'text', x, y: y - 16, text: pick(['Aïe !', 'Oups !', 'Hors du rang !', 'Fausse note !']), t: 1, color: C.redHi });
-        g.align = 0;
+        if (g.mult > 1) g.fx.push({ kind: 'text', x: g.majorX, y: MAJOR_Y - 40, text: 'Série perdue', t: 1.1, color: '#fff' });
+        g.serie = 0; g.mult = 1;
         g.shake = .3; g.flash = .25;
         bip(180, .25, 'square', .1, -120);
         if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* */ }
@@ -278,17 +278,6 @@
             g.rowX[r] = clamp(g.rowX[r], ROAD_L + COL_GAP + R + 2, ROAD_R - COL_GAP - R - 2);
         }
 
-        // alignement : la troupe bien droite fait grimper le multiplicateur
-        const rows = Math.ceil(g.band.length / 3);
-        let spread = 0;
-        for (let r = 0; r < rows; r++) spread = Math.max(spread, Math.abs(g.rowX[r] - g.majorX));
-        if (spread < 7) g.align += dt; else g.align = Math.max(0, g.align - dt * 2.5);
-        const mult = 1 + Math.min(3, Math.floor(g.align / 3));
-        if (mult > g.mult) {
-            g.fx.push({ kind: 'text', x: g.majorX, y: MAJOR_Y - 40, text: `Alignement parfait ×${mult}`, t: 1.3, color: C.gold, big: true });
-            bip(660, .12, 'triangle', .1); setTimeout(() => bip(880, .16, 'triangle', .1), 90);
-        }
-        g.mult = mult;
         g.score += dy / 20 * g.mult;
 
         // apparitions (obstacle puis bonus, en alternance)
@@ -333,6 +322,14 @@
                     o.done = true;
                     if (o.type === 'note') {
                         g.notes++;
+                        // série : chaque palier de notes sans choc fait monter le multiplicateur
+                        g.serie++;
+                        const mult = 1 + Math.min(3, Math.floor(g.serie / SERIE_PALIER));
+                        if (mult > g.mult) {
+                            g.mult = mult;
+                            g.fx.push({ kind: 'text', x: g.majorX, y: MAJOR_Y - 40, text: `Série ×${mult} !`, t: 1.3, color: C.gold, big: true });
+                            bip(660, .12, 'triangle', .1); setTimeout(() => bip(880, .16, 'triangle', .1), 90);
+                        }
                         const pts = 10 * g.mult * (g.boost > 0 ? BOOST_MULT : 1);
                         g.score += pts;
                         g.fx.push({ kind: 'text', x: o.x, y: o.y, text: `+${pts}`, t: .8, color: C.gold });
@@ -477,10 +474,6 @@
                 ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
                 ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke();
                 ctx.fillStyle = '#c94f00'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
-                break;
-            case 'flaque':
-                ctx.fillStyle = 'rgba(120,170,220,.55)'; ctx.beginPath(); ctx.ellipse(x, y, o.w / 2, o.h / 2, 0, 0, 7); ctx.fill();
-                ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(x - o.w / 6, y - 3, o.w / 6, 3, 0, 0, 7); ctx.fill();
                 break;
             case 'barriere':
                 ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(o.x + 3, y + 5, o.w, o.h);
@@ -703,10 +696,10 @@
         if (g.mult > 1) {
             ctx.fillStyle = C.gold; roundRect(W / 2 - 50, 60, 100, 26, 13); ctx.fill();
             ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.font = "400 14px 'Paytone One', sans-serif";
-            ctx.fillText(`ALIGNÉS ×${g.mult}`, W / 2, 74);
+            ctx.fillText(`SÉRIE ×${g.mult}`, W / 2, 74);
         } else {
-            // jauge d'alignement
-            const p = (g.align % 3) / 3;
+            // jauge de série : notes attrapées vers le prochain multiplicateur
+            const p = (g.serie % SERIE_PALIER) / SERIE_PALIER;
             ctx.fillStyle = 'rgba(22,9,11,.55)'; roundRect(W / 2 - 50, 62, 100, 8, 4); ctx.fill();
             ctx.fillStyle = C.gold; roundRect(W / 2 - 50, 62, Math.max(8, 100 * p), 8, 4); ctx.fill();
         }
