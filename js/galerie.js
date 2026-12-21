@@ -192,11 +192,41 @@ window.DLBGalerie = (() => {
             </figure>`;
     }
 
+    // Vue : les 3 grands carrés (vue = null), ou les photos d'une case (vue = son nom), retenue dans l'adresse (#harmonie…)
+    const slug = nom => nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+    const depuisAdresse = () => CASES.find(c => '#' + slug(c.nom) === location.hash)?.nom || null;
+    let vue = depuisAdresse();
+    function ouvrir(nom) {
+        vue = nom;
+        if (nom) history.pushState(null, '', '#' + slug(nom)); else history.pushState(null, '', location.pathname + location.search);
+        rendu();
+        const haut = box.getBoundingClientRect().top + window.scrollY - 120;
+        if (window.scrollY > haut) window.scrollTo({ top: haut, behavior: 'smooth' });
+    }
+    window.addEventListener('popstate', () => { vue = depuisAdresse(); if (box) rendu(); });
+
+    function albumsHTML() {
+        return `<div class="gal-albums">${CASES.map(c => {
+            const liste = data.photos.filter(p => p.cat === c.nom);
+            const couv = liste[0];
+            return `
+            <button type="button" class="gal-album${couv ? ' a-photo' : ''}" data-cat="${esc(c.nom)}"${couv ? ` style="--couv: url('${esc(src(couv))}')"` : ''}>
+                <span class="gal-album-contenu">
+                    <i class="fas ${c.icone}"></i>
+                    <strong>${esc(c.nom)}</strong>
+                    <small>${liste.length ? plural(liste.length, 'photo') : (write ? 'Glissez des photos ici' : 'Les photos arrivent bientôt')}</small>
+                </span>
+            </button>`;
+        }).join('')}</div>`;
+    }
+
     function rendu() {
-        box.innerHTML = CASES.map(c => {
+        if (!vue) { box.innerHTML = albumsHTML(); brancher(); return; }
+        box.innerHTML = CASES.filter(c => c.nom === vue).map(c => {
             const liste = data.photos.filter(p => p.cat === c.nom);
             return `
             <section class="gal-case" data-cat="${esc(c.nom)}">
+                <button type="button" class="gal-retour"><i class="fas fa-arrow-left"></i> Toutes les photos</button>
                 <h2 class="gal-titre"><i class="fas ${c.icone}"></i> ${esc(c.nom)} <small>${liste.length ? plural(liste.length, 'photo') : ''}</small></h2>
                 ${write ? `<label class="gal-drop" data-cat="${esc(c.nom)}">
                     <i class="fas fa-cloud-arrow-up"></i>
@@ -239,7 +269,24 @@ window.DLBGalerie = (() => {
 
     /* ---------- interactions ---------- */
     function brancher() {
-        ordre = CASES.flatMap(c => data.photos.filter(p => p.cat === c.nom));
+        // les 3 carrés : un clic ouvre la case ; en mode éditeur, on peut y lâcher des photos directement
+        box.querySelectorAll('.gal-album').forEach(al => {
+            const cas = al.dataset.cat;
+            al.addEventListener('click', () => ouvrir(cas));
+            if (!write) return;
+            const aDesFichiers = e => [...(e.dataTransfer?.types || [])].includes('Files');
+            al.addEventListener('dragover', e => { if (!aDesFichiers(e)) return; e.preventDefault(); al.classList.add('gal-over'); });
+            al.addEventListener('dragleave', e => { if (!al.contains(e.relatedTarget)) al.classList.remove('gal-over'); });
+            al.addEventListener('drop', e => {
+                if (!aDesFichiers(e)) return;
+                e.preventDefault();
+                al.classList.remove('gal-over');
+                if (e.dataTransfer.files.length) ajouter(cas, e.dataTransfer.files);
+            });
+        });
+        box.querySelector('.gal-retour')?.addEventListener('click', () => ouvrir(null));
+
+        ordre = data.photos.filter(p => p.cat === vue);
         box.querySelectorAll('.gal-item').forEach(fig => fig.addEventListener('click', e => {
             if (e.target.closest('.gal-actions') || !lb) return;
             montrer(ordre.indexOf(data.photos[+fig.dataset.i]));

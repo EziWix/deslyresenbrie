@@ -1470,3 +1470,23 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .gal-editeur-lien button { font: 600 .82rem var(--font-body); color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; }
 .lb-legende { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); margin: 0; color: #fff; font-weight: 600; text-align: center; max-width: 90%; }
 @media (max-width: 600px) { .gal-actions select { max-width: 110px; } .gal-drop { flex-direction: column; text-align: center; } }
+
+/* Galerie : les 3 grands carrés */
+.gal-albums { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; gap: 28px; }
+.gal-album { position: relative; aspect-ratio: 1; border-radius: var(--radius); border: 2px dashed var(--line); background: var(--white); color: var(--text);
+    font: inherit; cursor: pointer; overflow: hidden; display: grid; place-items: center; padding: 20px; transition: transform .3s var(--ease), border-color .2s, box-shadow .3s; }
+.gal-album:hover { transform: translateY(-5px); border-color: rgba(227, 19, 31, .5); box-shadow: 0 12px 0 var(--cream-2); }
+.gal-album.a-photo { border: 2px solid var(--line); background: #1e0d11 var(--couv) center / cover no-repeat; color: #fff; }
+.gal-album.a-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(14, 5, 7, .25), rgba(14, 5, 7, .7)); transition: background .3s; }
+.gal-album.a-photo:hover::before { background: linear-gradient(rgba(14, 5, 7, .15), rgba(14, 5, 7, .6)); }
+.gal-album-contenu { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.gal-album-contenu i { font-size: 2.6rem; color: var(--red); }
+.gal-album.a-photo .gal-album-contenu i { color: #fff; }
+.gal-album-contenu strong { font-family: var(--font-title); font-weight: 400; font-size: 1.7rem; line-height: 1.1; }
+.gal-album-contenu small { font-size: .92rem; color: var(--muted); }
+.gal-album.a-photo .gal-album-contenu small { color: rgba(255, 255, 255, .85); }
+.gal-album.gal-over { border-color: var(--red); background-color: #ffeeed; box-shadow: 0 0 0 4px rgba(227, 19, 31, .25); }
+.gal-retour { font: 600 .9rem var(--font-body); color: var(--muted); background: none; border: none; cursor: pointer; padding: 0; margin-bottom: 14px; }
+.gal-retour:hover { color: var(--red-sh); }
+@media (max-width: 860px) { .gal-albums { grid-template-columns: repeat(2, minmax(0, 280px)); } }
+@media (max-width: 560px) { .gal-albums { grid-template-columns: minmax(0, 320px); } }
