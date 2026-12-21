@@ -13,17 +13,18 @@
    - aConfirmer : true pour afficher l'étiquette « À confirmer »
 */
 const EVENTS = [
-    {"date": "2026-10-30", "heure": "20h00", "titre": "Prestation de la fanfare", "ville": "La Ferté-sous-Jouarre", "type": "Fanfare"},
-    {"date": "2026-10-31", "heure": "10h – 12h", "titre": "Prestation du marching band", "ville": "La Ferté-sous-Jouarre", "type": "Marching band"},
-    {"date": "2026-11-08", "titre": "Concert de l'harmonie (CMF)", "ville": "Beaumont-sur-Oise (95)", "type": "Harmonie"},
-    {"date": "2026-11-21", "titre": "Concert de la Sainte-Cécile", "ville": "Saint-Jean-les-Deux-Jumeaux", "type": "Harmonie"},
-    {"date": "2026-11-29", "heure": "15h00", "titre": "Concert de la Sainte-Cécile", "ville": "Chailly-en-Brie", "type": "Harmonie"},
-    {"date": "2026-12-04", "titre": "Illuminations", "ville": "La Ferté-sous-Jouarre", "type": "Marching band"},
-    {"date": "2026-12-05", "titre": "Prestation du marching band", "ville": "Jouarre", "type": "Marching band"},
-    {"date": "2026-12-19", "heure": "En soirée", "titre": "Concert", "ville": "Trélou-sur-Marne (02)", "type": "Harmonie"},
-    {"date": "2027-01-17", "heure": "16h00", "titre": "Concert du Nouvel An", "lieu": "La Sucrerie", "ville": "Coulommiers", "type": "Harmonie", "billetterie": "https://www.helloasso.com/associations/orchestre-d-harmonie-de-coulommiers/evenements/concert-du-nouvel-an-17-janvier-2027-a-16h00-2"},
-    {"date": "2027-03-21", "heure": "15h00", "titre": "Concert caritatif – La Symphonie du Grand Écran", "lieu": "Salle Les Passerelles", "ville": "Pontault-Combault", "type": "Harmonie", "billetterie": "https://my.weezevent.com/la-symphonie-du-grand-ecran"},
-    {"date": "2027-11-14", "titre": "Rencontre FM77", "ville": "Vaires-sur-Marne", "type": "Harmonie"}
+    {"date":"2026-10-30","heure":"20h00","titre":"Prestation de la fanfare","ville":"La Ferté-sous-Jouarre","type":"Fanfare"},
+    {"date":"2026-10-31","heure":"10h – 12h","titre":"Prestation du marching band","ville":"La Ferté-sous-Jouarre","type":"Marching band"},
+    {"date":"2026-11-08","titre":"Concert de l'harmonie (CMF)","ville":"Beaumont-sur-Oise (95)","type":"Harmonie"},
+    {"date":"2026-11-21","titre":"Concert de la Sainte-Cécile","ville":"Saint-Jean-les-Deux-Jumeaux","type":"Harmonie"},
+    {"date":"2026-11-29","heure":"15h00","titre":"Concert de la Sainte-Cécile","ville":"Chailly-en-Brie","type":"Harmonie"},
+    {"date":"2026-12-04","titre":"Illuminations","ville":"La Ferté-sous-Jouarre","type":"Marching band"},
+    {"date":"2026-12-05","titre":"Prestation du marching band","ville":"Jouarre","type":"Marching band"},
+    {"date":"2026-12-19","heure":"En soirée","titre":"Concert","ville":"Trélou-sur-Marne (02)","type":"Harmonie"},
+    {"date":"2027-01-17","heure":"16h00","titre":"Concert du Nouvel An","lieu":"La Sucrerie","ville":"Coulommiers","type":"Harmonie","billetterie":"https://www.helloasso.com/associations/orchestre-d-harmonie-de-coulommiers/evenements/concert-du-nouvel-an-17-janvier-2027-a-16h00-2"},
+    {"date":"2027-03-21","heure":"15h00","titre":"Concert caritatif – La Symphonie du Grand Écran","lieu":"Salle Les Passerelles","ville":"Pontault-Combault","type":"Harmonie","billetterie":"https://my.weezevent.com/la-symphonie-du-grand-ecran"},
+    {"date":"2027-06-01","titre":"ZZ Test agenda","ville":"Testville","type":"Fanfare"},
+    {"date":"2027-11-14","titre":"Rencontre FM77","ville":"Vaires-sur-Marne","type":"Harmonie"}
 ];
 
 /*
