@@ -27,6 +27,8 @@
  *
  * CONTACT (même script) : le formulaire de la page Contact envoie un mail à CONTACT_MAIL
  * (« Répondre » écrit directement à la personne). Rien n'est gardé dans la feuille.
+ * Expéditeur : CONTACT_MAIL si l'adresse est ajoutée dans Gmail (Paramètres > Comptes >
+ * Envoyer des e-mails en tant que, SMTP smtp.mail.ovh.net port 465 SSL), sinon le Gmail du compte.
  *
  * Après une modification de ce script : Déployer > Gérer les déploiements > modifier
  * (crayon) > Version : Nouvelle version (l'URL reste la même).
@@ -284,15 +286,17 @@ function contact_(d) {
     + (tel ? '<tr><td style="padding:4px 12px 4px 0;color:#7a6366">Téléphone</td><td><a href="tel:' + html(tel) + '">' + html(tel) + '</a></td></tr>' : '')
     + '</table><p style="white-space:pre-wrap;font-family:sans-serif;border-left:4px solid #e3131f;padding-left:12px">' + html(message) + '</p>'
     + '<p style="color:#7a6366;font-size:13px">Répondez simplement à ce mail pour écrire à ' + html(prenom) + '.</p>';
-  MailApp.sendEmail({
-    to: CONTACT_MAIL,
-    replyTo: email,
-    name: 'Site Des Lyres en Brie',
-    subject: '[Site] ' + sujet + ' — ' + prenom + ' ' + nom,
-    body: corps,
-    htmlBody: corpsHtml,
-  });
-  return json_({ ok: true });
+  const objet = '[Site] ' + sujet + ' — ' + prenom + ' ' + nom;
+  // expéditeur « contact@deslyresenbrie.fr » si cette adresse est ajoutée dans Gmail (Envoyer en tant que),
+  // sinon le Gmail du compte qui possède ce script
+  let alias = false;
+  try { alias = GmailApp.getAliases().indexOf(CONTACT_MAIL) !== -1; } catch (err) { alias = false; }
+  if (alias) {
+    GmailApp.sendEmail(CONTACT_MAIL, objet, corps, { from: CONTACT_MAIL, name: 'Site Des Lyres en Brie', replyTo: email, htmlBody: corpsHtml });
+  } else {
+    MailApp.sendEmail({ to: CONTACT_MAIL, replyTo: email, name: 'Site Des Lyres en Brie', subject: objet, body: corps, htmlBody: corpsHtml });
+  }
+  return json_({ ok: true, expediteur: alias ? 'contact' : 'gmail' });
 }
 
 function doGet(e) {
