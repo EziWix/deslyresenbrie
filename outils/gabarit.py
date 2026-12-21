@@ -16,11 +16,11 @@ VERSION = 81  # à incrémenter quand style.css, data.js ou main.js changent (ca
 NAV = [
     ("index.html", "fa-house", "Accueil"),
     ("association.html", "fa-people-group", "L'association"),
+    ("publicites.html", "fa-bullhorn", "Publicités"),
     ("instruments.html", "fa-drum", "Instruments"),
     ("agenda.html", "fa-calendar-days", "Agenda"),
     ("galerie.html", "fa-images", "Galerie"),
     ("livre-dor.html", "fa-feather-pointed", "Livre d'or"),
-    ("publicites.html", "fa-bullhorn", "Publicités"),
     ("jeu.html", "fa-gamepad", "Jeux"),
 ]
 # Mode application : repéré avant l'affichage (pas de clignotement). « ?apercu-appli » le force dans un navigateur, « ?apercu-appli=non » l'enlève.
@@ -35,10 +35,10 @@ ONGLETS = [
 ]
 PLUS = [
     ("association.html", "fa-people-group", "L'association", "Le projet, le bureau, nous rejoindre"),
+    ("publicites.html", "fa-bullhorn", "Publicités", "Les concerts de nos amis musiciens"),
     ("instruments.html", "fa-drum", "Instruments", "Nos 19 instruments en 3D"),
     ("galerie.html", "fa-images", "Galerie", "Photos des concerts et répétitions"),
     ("livre-dor.html", "fa-feather-pointed", "Livre d'or", "Vos messages"),
-    ("publicites.html", "fa-bullhorn", "Publicités", "Les concerts de nos amis musiciens"),
     ("contact.html", "fa-envelope", "Contact", "Nous écrire, nous trouver"),
 ]
 
@@ -147,11 +147,11 @@ def footer(extra_scripts, page=""):
                     <h4>Navigation</h4>
                     <ul>
                         <li><a href="association.html">L'association</a></li>
+                        <li><a href="publicites.html">Publicités</a></li>
                         <li><a href="instruments.html">Instruments</a></li>
                         <li><a href="agenda.html">Agenda</a></li>
                         <li><a href="galerie.html">Galerie</a></li>
                         <li><a href="livre-dor.html">Livre d'or</a></li>
-                        <li><a href="publicites.html">Publicités</a></li>
                         <li><a href="jeu.html">La Grande Parade</a></li>
                         <li><a href="membres.html">Espace membres</a></li>
                         <li><a href="appli.html">Installer l'appli</a></li>
