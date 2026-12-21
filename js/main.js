@@ -357,17 +357,21 @@ function renderPubs() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const list = PUBS.filter(p => p && p.titre && (!p.date || parseDate(p.date) >= today));
+    const list = PUBS.filter(p => p && p.titre && (!(p.fin || p.date) || parseDate(p.fin || p.date) >= today));
     if (!list.length) {
         box.innerHTML = `<div class="events-empty"><i class="fas fa-bullhorn"></i>Bientôt ici : les concerts et les projets de nos amis musiciens.</div>`;
         return;
     }
     box.innerHTML = list.map(p => {
         const d = p.date ? parseDate(p.date) : null;
-        const quand = d ? `${d.getDate()} ${MOIS_LONGS[d.getMonth()]} ${d.getFullYear()}${p.heure ? ' · ' + esc(p.heure) : ''}` : (p.heure ? esc(p.heure) : '');
+        const quand = p.quand ? esc(p.quand)
+            : d ? `${d.getDate()} ${MOIS_LONGS[d.getMonth()]} ${d.getFullYear()}${p.heure ? ' · ' + esc(p.heure) : ''}` : (p.heure ? esc(p.heure) : '');
+        // boutons : « liens » (plusieurs) ou « lien » + « bouton » (un seul)
+        const liens = (p.liens || (p.lien ? [{ texte: p.bouton || 'En savoir plus', url: p.lien }] : [])).filter(l => l && l.url);
+        const bouton = (l, i) => `<a class="btn ${l.style === 'secondaire' || (!l.style && i > 0 && !/r[ée]serv/i.test(l.texte || '')) ? 'btn-outline' : 'btn-primary'}" href="${esc(l.url)}" target="_blank" rel="noopener">${l.icone ? `<i class="${esc(l.icone)}"></i> ` : ''}${esc(l.texte || 'En savoir plus')}</a>`;
         return `
         <article class="pub reveal">
-            ${p.image ? `<a class="pub-visuel"${p.lien ? ` href="${esc(p.lien)}" target="_blank" rel="noopener"` : ''}><img src="${esc(p.image)}" alt="${esc(p.titre)}" loading="lazy"></a>` : ''}
+            ${p.image ? `<a class="pub-visuel" href="${esc(p.image)}" target="_blank" rel="noopener" title="Voir l'affiche en grand"><img src="${esc(p.image)}" alt="Affiche : ${esc(p.titre)}" loading="lazy"></a>` : ''}
             <div class="pub-corps">
                 ${p.qui ? `<span class="pub-qui"><i class="fas fa-music"></i> ${esc(p.qui)}</span>` : ''}
                 <h2 class="pub-titre">${esc(p.titre)}</h2>
@@ -376,7 +380,8 @@ function renderPubs() {
                     ${p.lieu ? `<span><i class="fas fa-location-dot"></i> ${esc(p.lieu)}</span>` : ''}
                 </div>` : ''}
                 ${p.texte ? `<p>${esc(p.texte)}</p>` : ''}
-                ${p.lien ? `<a class="btn btn-primary" href="${esc(p.lien)}" target="_blank" rel="noopener">${esc(p.bouton || 'En savoir plus')} <i class="fas fa-arrow-up-right-from-square"></i></a>` : ''}
+                ${p.details && p.details.length ? `<ul class="pub-details">${p.details.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+                ${liens.length ? `<div class="pub-boutons">${liens.map(bouton).join('')}</div>` : ''}
             </div>
         </article>`;
     }).join('');

@@ -56,9 +56,28 @@ const PHOTOS = [
    - heure, lieu : facultatif
    - image   : facultatif, l'affiche, à déposer dans images/pubs/ (ex. "images/pubs/concert.jpg")
    - lien    : facultatif, site, billetterie ou page Facebook ; bouton : texte du bouton (par défaut « En savoir plus »)
+   - liens   : à la place de lien, pour plusieurs boutons : [{ texte: "…", url: "…", icone: "fas fa-ticket" }, …]
+               (les boutons « Réserver… » sont rouges, les autres blancs)
+   - quand   : facultatif, remplace l'affichage de la date (ex. plusieurs dates) ; fin : dernière date, "AAAA-MM-JJ"
+   - details : facultatif, petite liste d'infos (tarifs…) : ["…", "…"]
    Les pubs s'affichent dans l'ordre de cette liste.
 */
 const PUBS = [
+    {
+        titre: "Des Femmes Jouent pour Des Femmes",
+        qui: "Collectif Musique Solidaire",
+        quand: "Samedi 6 mars 2027 à 20h00 · Dimanche 7 mars 2027 à 15h00",
+        fin: "2027-03-07",
+        lieu: "Le Palais des Rencontres, Champagne-sur-Seine (77)",
+        texte: "Deux grands concerts caritatifs à l'occasion de la Journée des droits des femmes, au profit de l'association Des Étoiles et Des Femmes. Ensemble, illuminons l'espoir !",
+        details: ["12 € jusqu'au 20 février, 15 € à partir du 21 février ou sur place", "5 € pour les enfants de 6 à 8 ans, gratuit pour les moins de 5 ans"],
+        image: "images/pubs/des-femmes-jouent-pour-des-femmes-2027.webp",
+        liens: [
+            { texte: "Réserver – samedi 6 mars", icone: "fas fa-ticket", url: "https://www.helloasso.com/associations/collectif-musique-solidaire/evenements/des-femmes-jouent-pour-des-femmes-2027-concert-du-samedi-6-mars" },
+            { texte: "Réserver – dimanche 7 mars", icone: "fas fa-ticket", url: "https://www.helloasso.com/associations/collectif-musique-solidaire/evenements/des-femmes-jouent-pour-des-femmes-2027-concert-du-dimanche-7-mars" },
+            { texte: "Parrains et marraines (samedi soir)", icone: "fab fa-facebook", url: "https://www.facebook.com/permalink.php?story_fbid=pfbid0ipgYAwxoi2siMFsjYrXLsFzv4pv6fGHE59qt9TTHeQRvxAFDNXdkNHzGJjni8BuKl&id=100086239823683" },
+        ],
+    },
     // { titre: "Concert de printemps", qui: "Harmonie de …", date: "2027-04-10", heure: "20h30", lieu: "Salle des fêtes, …",
     //   texte: "…", image: "images/pubs/affiche.jpg", lien: "https://…", bouton: "Réserver" },
 ];

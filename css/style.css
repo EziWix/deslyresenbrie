@@ -1430,3 +1430,8 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
     .pub-visuel img { height: auto; max-height: 420px; object-fit: contain; }
     .pub-corps { padding: 20px; }
 }
+.pub-details { margin: 0; padding-left: 18px; color: var(--muted); font-size: .9rem; display: grid; gap: 2px; }
+.pub-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.pub-boutons .btn { padding: 10px 16px; font-size: .9rem; }
+.pub-corps .pub-boutons .btn { margin-top: 0; }
+@media (max-width: 680px) { .pub-boutons { flex-direction: column; align-self: stretch; } .pub-boutons .btn { justify-content: center; } }
