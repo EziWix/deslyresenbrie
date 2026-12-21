@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTilt();
     initCounters();
     initReveal();  // en dernier : observe aussi les blocs générés ci-dessus
+    rafraichirAgenda();
     document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });
 });
 
@@ -91,6 +92,30 @@ function initReveal() {
         });
     }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
     items.forEach(el => io.observe(el));
+}
+
+/* ---------- Agenda toujours à jour : relit js/data.js sans cache (modifié depuis le site en mode éditeur) ---------- */
+function agendaDepuisTexte(texte) {
+    const m = String(texte).match(/const EVENTS = (\[[\s\S]*?\n\]);/);
+    if (!m) return null;
+    try { const l = JSON.parse(m[1]); return Array.isArray(l) ? l : null; } catch { return null; }
+}
+function reafficherAgenda() {
+    renderEvents();
+    document.querySelectorAll('[data-stat][data-count]').forEach(el => { el.textContent = (el.dataset.prefix || '') + el.dataset.count + (el.dataset.suffix || ''); });
+    initReveal();
+}
+async function rafraichirAgenda() {
+    if (!document.getElementById('nextEvents') && !document.getElementById('upcomingEvents') && !document.querySelector('.hero-badge')) return;
+    try {
+        const r = await fetch(`js/data.js?t=${Date.now()}`, { cache: 'no-store' });
+        if (!r.ok) return;
+        const liste = agendaDepuisTexte(await r.text());
+        if (!liste || window.AGENDA_EDITEUR) return;
+        if (JSON.stringify(liste) === JSON.stringify(agendaSource())) return;
+        window.AGENDA = liste;
+        reafficherAgenda();
+    } catch { /* hors connexion : la liste déjà chargée suffit */ }
 }
 
 /* ---------- Compteurs animés : <span data-count="14" data-suffix=" %"> ---------- */
@@ -232,7 +257,7 @@ function agendaItemHTML(ev, past) {
         ? `<a href="${ev.lien}" target="_blank" rel="noopener">${ev.titre} <i class="fas fa-arrow-up-right-from-square" style="font-size:.7em"></i></a>`
         : ev.titre;
     return `
-        <article class="agenda-item reveal${past ? ' past' : ''}">
+        <article class="agenda-item reveal${past ? ' past' : ''}" data-k="${String(ev.date + '|' + ev.titre).replace(/"/g, '&quot;')}">
             <div class="agenda-badge">
                 <span class="agenda-day">${d.getDate()}</span>
                 <span class="agenda-month">${MOIS[d.getMonth()]}</span>
@@ -271,8 +296,12 @@ function daysLabel(n) {
     return n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : `dans ${n} jours`;
 }
 
+// Agenda : liste de js/data.js ; window.AGENDA la remplace quand une version plus récente est chargée (voir rafraichirAgenda)
+function agendaSource() { return window.AGENDA || (typeof EVENTS !== 'undefined' ? EVENTS : null); }
+
 function renderEvents() {
-    if (typeof EVENTS === 'undefined') return;
+    const EVENTS = agendaSource();
+    if (!EVENTS) return;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -287,7 +316,8 @@ function renderEvents() {
     // Accueil : petits rappels « billetterie » discrets en haut, pour chaque date à venir qui en a une (3 au plus)
     const heroBadge = document.querySelector('.hero-badge');
     const avecBillet = upcoming.filter(ev => ev.billetterie).slice(0, 3);
-    if (heroBadge && avecBillet.length && !document.getElementById('heroTickets')) {
+    document.getElementById('heroTickets')?.remove();
+    if (heroBadge && avecBillet.length) {
         heroBadge.insertAdjacentHTML('afterend', `
             <div id="heroTickets" class="hero-tickets">${avecBillet.map(ev => `
                 <a class="hero-ticket" href="${ev.billetterie}" target="_blank" rel="noopener">

@@ -2,9 +2,9 @@
    - pages : réseau d'abord (toujours à jour), copie de secours hors connexion
    - css / js / images / polices : servis depuis le cache, rafraîchis en arrière-plan
    - jamais en cache : sons (mp3), et tout ce qui n'est pas le site ou ses polices (GitHub, Google, billetteries…) */
-const CACHE = 'dlb-v85';
+const CACHE = 'dlb-v88';
 const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'livre-dor', 'publicites', 'contact', 'membres', 'appli'];
-const FICHIERS = ['css/style.css?v=85', 'js/data.js?v=85', 'js/main.js?v=85', 'js/noel.js?v=85', 'js/notifs.js?v=85',
+const FICHIERS = ['css/style.css?v=88', 'js/data.js?v=88', 'js/main.js?v=88', 'js/noel.js?v=88', 'js/notifs.js?v=88',
     'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'images/appli/badge-96.png', 'manifest.webmanifest'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
 
@@ -29,6 +29,7 @@ self.addEventListener('fetch', e => {
     if (!local && !EXTERNES.includes(url.hostname)) return;
     if (local && /\.(mp3|ogg|wav)$/i.test(url.pathname)) return;
     if (local && /sw\.js$/.test(url.pathname)) return;
+    if (local && url.searchParams.has('t')) return;  // fichiers relus « sans cache » (agenda, galerie) : jamais gardés
 
     // pages : réseau d'abord
     if (req.mode === 'navigate') {

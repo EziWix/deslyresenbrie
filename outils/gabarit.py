@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-VERSION = 85  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
+VERSION = 88  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
 
 NAV = [
     ("index.html", "fa-house", "Accueil"),
@@ -241,6 +241,7 @@ self.addEventListener('fetch', e => {
     if (!local && !EXTERNES.includes(url.hostname)) return;
     if (local && /\.(mp3|ogg|wav)$/i.test(url.pathname)) return;
     if (local && /sw\.js$/.test(url.pathname)) return;
+    if (local && url.searchParams.has('t')) return;  // fichiers relus « sans cache » (agenda, galerie) : jamais gardés
 
     // pages : réseau d'abord
     if (req.mode === 'navigate') {
