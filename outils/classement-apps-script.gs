@@ -19,6 +19,12 @@
  * qui ont activé les notifications de l'appli (adresse d'envoi + canaux public/membres).
  * Le service d'envoi (GitHub Actions du dépôt des partitions) lit cette liste avec un
  * mot de passe dont seule l'empreinte SHA-256 est écrite ici (CLE_ENVOI_SHA256).
+ * LIVRE D'OR (même script) : l'onglet « Livre d'or » reçoit les messages envoyés depuis le
+ * site (statut « en attente »). Ils ne s'affichent qu'une fois « publié ». La modération se
+ * fait sur la page Livre d'or du site en mode éditeur, avec une preuve tirée de la clé
+ * d'écriture des éditeurs (seule son empreinte est écrite ici : MODERATION_SHA256).
+ * On peut aussi changer le statut directement dans la feuille (publié / refusé).
+ *
  * Après une modification de ce script : Déployer > Gérer les déploiements > modifier
  * (crayon) > Version : Nouvelle version (l'URL reste la même).
  */
@@ -32,6 +38,9 @@ const MOTS_INTERDITS = ['merde', 'pute', 'putain', 'connard', 'conard', 'salope'
 // empreinte SHA-256 du mot de passe du service d'envoi des notifications (le mot de passe n'est pas ici)
 const CLE_ENVOI_SHA256 = 'ca4fd02696350e3b61433b86f8b2a0b5c645a2d90cf4fba146fe3d2023b03e27';
 const ONGLET_ABONNES = 'Abonnés';
+const ONGLET_LIVRE = "Livre d'or";
+// empreinte de la preuve des éditeurs (calculée à partir de leur clé d'écriture, qui n'est pas ici)
+const MODERATION_SHA256 = '1e90418461faeb3a46a0408f487bc4246dcc94e464becb6ca7e146ea37b4f793';
 const CANAUX = ['public', 'membres'];
 // services d'envoi des navigateurs (Chrome/Android, Safari/iPhone, Firefox, Edge)
 const SERVICES_PUSH = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
@@ -156,7 +165,92 @@ function notifications_(d) {
   }
 }
 
-function doGet() {
+/* ---------- livre d'or ---------- */
+function livre_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(ID_FEUILLE);
+  let sh = ss.getSheetByName(ONGLET_LIVRE);
+  if (!sh) {
+    sh = ss.insertSheet(ONGLET_LIVRE);
+    sh.appendRow(['Date', 'Id', 'Nom', 'Message', 'Statut']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function hex256_(texte) {
+  const octets = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(texte || ''), Utilities.Charset.UTF_8);
+  return octets.map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+}
+
+function messages_(publiesSeulement) {
+  const sh = livre_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 5).getValues()
+    .filter(r => r[1] && (!publiesSeulement || String(r[4]).toLowerCase().indexOf('publi') === 0))
+    .map(r => ({ date: Utilities.formatDate(new Date(r[0]), 'Europe/Paris', 'yyyy-MM-dd'), id: String(r[1]), nom: String(r[2]), message: String(r[3]), statut: String(r[4]) }))
+    .reverse();
+}
+
+function publies_() {
+  const cache = CacheService.getScriptCache();
+  const enCache = cache.get('livredor');
+  if (enCache) return JSON.parse(enCache);
+  const liste = messages_(true);
+  cache.put('livredor', JSON.stringify(liste), 120);
+  return liste;
+}
+
+function ligneMessage_(sh, id) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const ids = sh.getRange(2, 2, n, 1).getValues();
+  for (let i = 0; i < n; i++) if (String(ids[i][0]) === id) return i + 2;
+  return 0;
+}
+
+function livredor_(d) {
+  if (d.action === 'livredor') {
+    if (d.piege) return json_({ ok: true });  // robot : on fait semblant
+    const nom = String(d.nom || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    const message = String(d.message || '').trim().replace(/\r/g, '').slice(0, 1500);
+    if (nom.length < 2 || message.length < 3) return json_({ ok: false, erreur: 'Indiquez votre nom et un message.' });
+    // pas plus de 20 messages par heure pour tout le site (contre les robots)
+    const cache = CacheService.getScriptCache();
+    const cle = 'lo' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyyMMddHH');
+    const nb = Number(cache.get(cle) || 0);
+    if (nb >= 20) return json_({ ok: false, erreur: 'Beaucoup de messages en ce moment : réessayez plus tard.' });
+    cache.put(cle, String(nb + 1), 3600);
+    const verrou = LockService.getScriptLock();
+    verrou.waitLock(10000);
+    try {
+      livre_().appendRow([new Date(), Utilities.getUuid().slice(0, 8), nom, message, 'en attente']);
+    } finally {
+      verrou.releaseLock();
+    }
+    return json_({ ok: true });
+  }
+  // modération : réservée aux éditeurs du site
+  if (hex256_(d.preuve) !== MODERATION_SHA256) return json_({ ok: false, erreur: 'Accès refusé.' });
+  if (d.action === 'livredor_liste') return json_({ ok: true, messages: messages_(false) });
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(10000);
+  try {
+    const sh = livre_();
+    const n = ligneMessage_(sh, String(d.id || ''));
+    if (!n) return json_({ ok: false, erreur: 'Message introuvable.' });
+    if (d.action === 'livredor_statut') sh.getRange(n, 5).setValue(d.statut === 'publié' ? 'publié' : 'refusé');
+    else if (d.action === 'livredor_supprimer') sh.deleteRow(n);
+    else return json_({ ok: false, erreur: 'Action inconnue.' });
+    CacheService.getScriptCache().remove('livredor');
+    return json_({ ok: true });
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.livredor) return json_({ ok: true, messages: publies_() });
   const liste = classement_();
   return json_({ ok: true, top: liste.slice(0, TOP), joueurs: liste.length });
 }
@@ -164,6 +258,7 @@ function doGet() {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erreur: 'Données illisibles.' }); }
+  if (d && d.action && String(d.action).indexOf('livredor') === 0) return livredor_(d);
   if (d && d.action) return notifications_(d);
 
   const pseudo = String(d.pseudo || '').trim().replace(/\s+/g, ' ');

@@ -636,15 +636,17 @@ const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 
 function initGuestbook() {
     const list = document.getElementById('guestbook');
-    if (list && typeof GUESTBOOK !== 'undefined') {
-        const msgs = [...GUESTBOOK].sort((a, b) => parseDate(b.date) - parseDate(a.date));
+    const SCRIPT = typeof CLASSEMENT_URL !== 'undefined' ? CLASSEMENT_URL : '';
+    const afficher = msgs => {
+        if (!list) return;
+        msgs = [...msgs].sort((a, b) => parseDate(b.date) - parseDate(a.date));
         document.getElementById('guestCount').textContent =
             msgs.length ? `${msgs.length} message${msgs.length > 1 ? 's' : ''}` : 'Vos messages';
         list.innerHTML = msgs.length
             ? msgs.map(m => {
                 const d = parseDate(m.date);
                 return `
-                <article class="guest-message reveal visible">
+                <article class="guest-message">
                     <div class="guest-header">
                         <strong>${escapeHTML(m.nom)}</strong>
                         <span class="guest-date">${d.getDate()} ${MOIS_LONGS[d.getMonth()]} ${d.getFullYear()}</span>
@@ -653,15 +655,40 @@ function initGuestbook() {
                 </article>`;
             }).join('')
             : `<div class="events-empty"><i class="fas fa-feather-pointed"></i>Aucun message pour l'instant : soyez le premier à écrire dans notre livre d'or !</div>`;
+    };
+    const fixes = typeof GUESTBOOK !== 'undefined' ? GUESTBOOK : [];
+    if (list) {
+        afficher(fixes);
+        // messages publiés : tableau Google du site (validés en mode éditeur)
+        if (SCRIPT) fetch(`${SCRIPT}?livredor=1&t=${Date.now()}`).then(r => r.json()).then(d => {
+            if (d && d.ok && Array.isArray(d.messages)) afficher(fixes.concat(d.messages));
+        }).catch(() => { /* hors connexion : on garde la liste du site */ });
     }
 
     const form = document.getElementById('guestForm');
-    if (form) {
-        initWebForm(form, document.getElementById('guestStatus'), {
-            subject: d => `Livre d'or — message de ${d.get('nom')}`,
-            ok: "Merci pour votre message ! Il apparaîtra dans le livre d'or après relecture.",
-        });
-    }
+    if (!form) return;
+    const statut = document.getElementById('guestStatus');
+    const dire = (type, texte) => { statut.className = 'form-status ' + type; statut.textContent = texte; };
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const nom = form.elements.nom.value.trim(), message = form.elements.message.value.trim();
+        if (nom.length < 2 || message.length < 3) { dire('err', 'Indiquez votre nom et un message.'); return; }
+        if (!SCRIPT) { dire('err', "Le livre d'or n'est pas encore activé."); return; }
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        dire('ok', 'Envoi…');
+        try {
+            const r = await fetch(SCRIPT, { method: 'POST', body: JSON.stringify({ action: 'livredor', nom, message, piege: form.elements.botcheck?.checked ? 1 : 0 }) });
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.erreur || 'refus');
+            form.reset();
+            dire('ok', "Merci pour votre message ! Il apparaîtra dans le livre d'or après relecture par l'association.");
+        } catch (err) {
+            dire('err', err && err.message && err.message !== 'refus' && !/fetch|network|json/i.test(err.message) ? err.message : "L'envoi n'a pas marché. Réessayez dans un instant.");
+        } finally {
+            btn.disabled = false;
+        }
+    });
 }
 
 

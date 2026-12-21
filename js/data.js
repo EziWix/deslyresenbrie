@@ -71,8 +71,9 @@ const PUBS = [
 
 /*
    LIVRE D'OR
-   Les messages envoyés depuis le site arrivent par mail (Web3Forms).
-   Pour publier un message, l'ajouter ici :
+   Les messages envoyés depuis le site arrivent dans le tableau Google du site (onglet « Livre d'or »)
+   et se publient depuis la page Livre d'or en mode éditeur (?editeur).
+   On peut aussi en ajouter un ici, à la main :
    { nom: "...", date: "AAAA-MM-JJ", message: "..." }
 */
 const GUESTBOOK = [
