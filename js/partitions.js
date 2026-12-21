@@ -422,10 +422,11 @@ window.DLBPartitions = (() => {
         return `<button type="button" data-act="offline" class="part-hl${garde ? ' garde' : ''}" title="${garde ? 'Gardé sur ce téléphone (toucher pour le retirer)' : 'Garder hors connexion sur ce téléphone'}"><i class="fas ${garde ? 'fa-circle-check' : 'fa-cloud-arrow-down'}"></i></button>`;
     }
 
-    function fileHTML(it, top) {
+    // movable : PDF rangé dans un dossier, qu'un éditeur peut glisser vers un autre dossier
+    function fileHTML(it, top, movable) {
         const sortable = top && top.sortable;
         return `
-            <div class="part-item${sortable ? ' sortable' : ''}"${sortable ? ' draggable="true"' : ''} data-path="${esc(it.path)}" data-sha="${esc(it.sha)}" data-name="${esc(it.name)}">
+            <div class="part-item${sortable ? ' sortable' : ''}${movable ? ' movable' : ''}"${sortable || movable ? ' draggable="true"' : ''}${movable ? ' data-nested="1"' : ''} data-path="${esc(it.path)}" data-sha="${esc(it.sha)}" data-name="${esc(it.name)}">
                 <i class="fas fa-file-pdf part-icon"></i>
                 <div class="part-meta"><strong>${esc(titleOf(it.name))}</strong><small>${sizeLabel(it.size)}</small></div>
                 <div class="part-actions">
@@ -460,7 +461,7 @@ window.DLBPartitions = (() => {
                 </summary>
                 <div class="part-folder-files">
                     ${shown.folders.map(c => folderHTML(c.node, c, q, openSet, null)).join('')}
-                    ${shown.files.map(x => fileHTML(x)).join('')}
+                    ${shown.files.map(x => fileHTML(x, null, !!write && !q)).join('')}
                 </div>
             </details>`;
     }
@@ -554,8 +555,43 @@ window.DLBPartitions = (() => {
         };
     })();
 
+    // Déplace un PDF vers un dossier (dir = chemin complet, ex. "fanfare/La Marseillaise") sans le renvoyer
+    async function moveFileTo(box, from, sha, dir) {
+        const name = from.slice(from.lastIndexOf('/') + 1);
+        const to = `${dir}/${name}`;
+        if (to === from) return;
+        if (allFiles(box).some(x => x.path.toLowerCase() === to.toLowerCase())) {
+            status(box, 'err', `Il y a déjà une partition « ${titleOf(name)} » dans ce dossier.`);
+            render(box);
+            return;
+        }
+        const f = box.dataset.formation;
+        const where = dir === f ? 'hors dossier' : `dans « ${dir.slice(f.length + 1).replace(/\//g, ' › ')} »`;
+        status(box, 'ok', `Déplacement de « ${titleOf(name)} »…`);
+        try {
+            await movePaths([{ from, to, sha }], `Déplacement : ${from} -> ${to}`);
+            box._open = box._open || new Set();
+            for (let d = dir; d.length > f.length; d = d.slice(0, d.lastIndexOf('/'))) box._open.add(d);  // ouvrir le dossier d'arrivée
+            status(box, 'ok', `« ${titleOf(name)} » rangée ${where}.`);
+        } catch (e) {
+            console.warn('Déplacement', e);
+            status(box, 'err', 'Le déplacement a échoué. Rechargez la page et réessayez.');
+        }
+        load(box);
+    }
+
     function enableDrag(box, list) {
         let dragged = null;
+        let dropFolder = null;   // dossier qui recevra le PDF glissé
+        let toRoot = false;      // PDF d'un dossier lâché dans la liste principale : il sort du dossier
+        const isFile = el => !!el && el.classList.contains('part-item');
+        const parentOf = p => p.slice(0, p.lastIndexOf('/'));
+        const setDropFolder = det => {
+            if (dropFolder === det) return;
+            list.querySelectorAll('.drop-into').forEach(x => x.classList.remove('drop-into'));
+            dropFolder = det;
+            if (det) det.classList.add('drop-into');
+        };
         const snapshot = () => box._tree.dirs.concat(box._tree.files).map(d => d.path + '>' + catOf(box, d)).join('|');
 
         function commit() {
@@ -574,10 +610,12 @@ window.DLBPartitions = (() => {
             if (snapshot() !== before) saveOrderSoon(box);
         }
 
-        list.querySelectorAll('.part-cat-body > .part-folder.sortable, .part-cat-body > .part-item.sortable').forEach(det => {
+        list.querySelectorAll('.part-cat-body > .part-folder.sortable, .part-cat-body > .part-item.sortable, .part-item.movable').forEach(det => {
             det.addEventListener('dragstart', e => {
                 if (e.target !== det) return;
                 dragged = det;
+                dropFolder = null;
+                toRoot = false;
                 det.classList.add('dragging');
                 autoScroll.start();
                 e.dataTransfer.effectAllowed = 'move';
@@ -586,19 +624,40 @@ window.DLBPartitions = (() => {
             det.addEventListener('dragend', () => {
                 autoScroll.stop();
                 det.classList.remove('dragging');
-                list.querySelectorAll('.drop-over').forEach(x => x.classList.remove('drop-over'));
+                list.querySelectorAll('.drop-over, .drop-into').forEach(x => x.classList.remove('drop-over', 'drop-into'));
                 if (!dragged) return;
+                const it = dragged, target = dropFolder, root = toRoot;
                 dragged = null;
+                dropFolder = null;
+                toRoot = false;
+                if (isFile(it) && target) { moveFileTo(box, it.dataset.path, it.dataset.sha, target.dataset.dir); return; }
+                if (it.dataset.nested) {
+                    if (root) moveFileTo(box, it.dataset.path, it.dataset.sha, box.dataset.formation);
+                    else render(box);
+                    return;
+                }
                 commit();
             });
             det.addEventListener('dragover', e => {
                 if (!dragged || dragged === det) return;
+                if (isFile(dragged) && det.classList.contains('part-folder')) return;  // un PDF sur un dossier : il entre dedans (voir plus bas)
+                if (det.dataset.nested) return;                                        // dans un dossier : c'est le dossier qui reçoit
                 e.preventDefault();
                 e.stopPropagation();
+                setDropFolder(null);
+                if (dragged.dataset.nested) { toRoot = true; return; }                 // sortir un PDF de son dossier
                 const r = det.getBoundingClientRect();
                 det.parentNode.insertBefore(dragged, e.clientY < r.top + r.height / 2 ? det : det.nextSibling);
             });
         });
+        // Un PDF glissé sur un dossier (ou un sous-dossier) y est rangé
+        list.querySelectorAll('.part-folder').forEach(det => det.addEventListener('dragover', e => {
+            if (!isFile(dragged) || e.target.closest('.part-folder') !== det) return;  // seulement le dossier le plus intérieur
+            e.preventDefault();
+            e.stopPropagation();
+            toRoot = false;
+            setDropFolder(parentOf(dragged.dataset.path) === det.dataset.dir ? null : det);
+        }));
         // Déposer sur une catégorie (son titre ou sa zone vide) : le dossier va à la fin de cette catégorie
         list.querySelectorAll('.part-cat-body').forEach(body => {
             const target = body.closest('.part-cat');
@@ -606,6 +665,8 @@ window.DLBPartitions = (() => {
             const into = e => {
                 if (!dragged) return;
                 e.preventDefault();
+                setDropFolder(null);
+                if (dragged.dataset.nested) { toRoot = true; return; }
                 if (dragged.parentNode !== body || e.currentTarget === head) body.appendChild(dragged);
                 list.querySelectorAll('.drop-over').forEach(x => x.classList.remove('drop-over'));
                 (target || body).classList.add('drop-over');
@@ -958,7 +1019,7 @@ window.DLBPartitions = (() => {
             <div class="part-drop" tabindex="0" role="button" aria-label="Déposer des partitions">
                 <i class="fas fa-cloud-arrow-up"></i>
                 <strong>Glissez ici des PDF, un dossier ou un ZIP</strong>
-                <span>Un dossier ou un ZIP devient un morceau, sous-dossiers compris (ex. « La Marseillaise » › « Chorale ») · ${MAX_MO} Mo max par PDF</span>
+                <span>Un dossier ou un ZIP devient un morceau, sous-dossiers compris (ex. « La Marseillaise » › « Chorale »). Pour ajouter des PDF à un morceau existant, lâchez-les directement sur son dossier ci-dessous · ${MAX_MO} Mo max par PDF</span>
                 <span class="part-pick">
                     <button type="button" class="btn btn-outline" data-pick="files"><i class="fas fa-file-pdf"></i> Choisir des fichiers</button>
                     <button type="button" class="btn btn-outline" data-pick="dir"><i class="fas fa-folder-open"></i> Choisir un dossier</button>
@@ -999,6 +1060,34 @@ window.DLBPartitions = (() => {
                 const plain = [...e.dataTransfer.files];
                 const list = entries ? await collectEntries(entries) : plain.map(file => ({ file, dir: '' }));
                 if (list.length) upload(box, list);
+            });
+            // Fichiers de l'ordinateur lâchés directement sur un dossier de la liste : ils vont dedans
+            const partList = box.querySelector('.part-list');
+            const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+            const clearInto = () => partList.querySelectorAll('.drop-into').forEach(x => x.classList.remove('drop-into'));
+            partList.addEventListener('dragover', e => {
+                if (!hasFiles(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                const det = e.target.closest('.part-folder');
+                if (det && det.classList.contains('drop-into')) return;
+                clearInto();
+                if (det) det.classList.add('drop-into');
+            });
+            partList.addEventListener('dragleave', e => { if (hasFiles(e) && !partList.contains(e.relatedTarget)) clearInto(); });
+            partList.addEventListener('drop', async e => {
+                if (!hasFiles(e)) return;
+                e.preventDefault();
+                clearInto();
+                const det = e.target.closest('.part-folder');
+                const f = box.dataset.formation;
+                const prefix = det ? det.dataset.dir.slice(f.length + 1) : '';
+                const entries = entriesOf(e.dataTransfer);
+                const plain = [...e.dataTransfer.files];
+                const got = entries ? await collectEntries(entries) : plain.map(file => ({ file, dir: '' }));
+                if (!got.length) return;
+                if (det) { box._open = box._open || new Set(); box._open.add(det.dataset.dir); }
+                upload(box, got.map(x => ({ file: x.file, dir: [prefix, x.dir].filter(Boolean).join('/') })));
             });
             render(box);
         });
