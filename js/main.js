@@ -95,6 +95,11 @@ function initReveal() {
 }
 
 /* ---------- Agenda toujours à jour : relit js/data.js sans cache (modifié depuis le site en mode éditeur) ---------- */
+function listeDepuisTexte(texte, nom) {
+    const m = String(texte).match(new RegExp(`const ${nom} = (\\[[\\s\\S]*?\\n\\]);`));
+    if (!m) return null;
+    try { const l = JSON.parse(m[1]); return Array.isArray(l) ? l : null; } catch { return null; }
+}
 function agendaDepuisTexte(texte) {
     const m = String(texte).match(/const EVENTS = (\[[\s\S]*?\n\]);/);
     if (!m) return null;
@@ -106,11 +111,17 @@ function reafficherAgenda() {
     initReveal();
 }
 async function rafraichirAgenda() {
-    if (!document.getElementById('nextEvents') && !document.getElementById('upcomingEvents') && !document.querySelector('.hero-badge')) return;
+    if (!document.getElementById('nextEvents') && !document.getElementById('upcomingEvents') && !document.querySelector('.hero-badge') && !document.getElementById('playlist')) return;
     try {
         const r = await fetch(`js/data.js?t=${Date.now()}`, { cache: 'no-store' });
         if (!r.ok) return;
-        const liste = agendaDepuisTexte(await r.text());
+        const texte = await r.text();
+        const morceaux = listeDepuisTexte(texte, 'TRACKS');
+        if (morceaux && window.DLBLecteur && !window.LECTEUR_EDITEUR && typeof TRACKS !== 'undefined' && JSON.stringify(morceaux) !== JSON.stringify(TRACKS)) {
+            window.TRACKS_LIVE = morceaux;
+            window.DLBLecteur.changer(morceaux);
+        }
+        const liste = agendaDepuisTexte(texte);
         if (!liste || window.AGENDA_EDITEUR) return;
         if (JSON.stringify(liste) === JSON.stringify(agendaSource())) return;
         window.AGENDA = liste;
@@ -465,7 +476,9 @@ function renderGallery() {
 /* ---------- Lecteur audio (accueil) ---------- */
 function initPlayer() {
     const audio = document.getElementById('audio');
-    if (!audio || typeof TRACKS === 'undefined' || !TRACKS.length) return;
+    if (!audio || typeof TRACKS === 'undefined') return;
+    let pistes = (window.TRACKS_LIVE || TRACKS).slice();
+    const player = document.getElementById('player');
 
     const playBtn = document.getElementById('playBtn');
     const list = document.getElementById('playlist');
@@ -479,25 +492,31 @@ function initPlayer() {
 
     const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
 
-    list.innerHTML = TRACKS.map((t, i) => `
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let items = [];
+    const dessiner = () => {
+        list.innerHTML = pistes.map((t, i) => `
         <li><button type="button" data-i="${i}">
             <span class="track-num">${i + 1}</span>
-            <span class="track-name">${t.titre}</span>
+            <span class="track-name">${esc(t.titre)}</span>
             <i class="fas fa-volume-high track-eq"></i>
         </button></li>`).join('');
-    const items = [...list.querySelectorAll('button')];
+        items = [...list.querySelectorAll('button')];
+        items.forEach(b => b.addEventListener('click', () => load(Number(b.dataset.i), true)));
+        player.classList.toggle('player-vide', !pistes.length);
+    };
 
     const load = (i, play) => {
-        current = (i + TRACKS.length) % TRACKS.length;
-        audio.src = TRACKS[current].src;
-        title.textContent = TRACKS[current].titre;
+        if (!pistes.length) { audio.removeAttribute('src'); title.textContent = 'Aucun morceau pour le moment'; return; }
+        current = (i + pistes.length) % pistes.length;
+        audio.src = pistes[current].src;
+        title.textContent = pistes[current].titre;
         fill.style.width = '0%';
         tCur.textContent = '0:00';
         items.forEach((b, k) => b.classList.toggle('active', k === current));
         if (play) audio.play();
     };
 
-    items.forEach(b => b.addEventListener('click', () => load(Number(b.dataset.i), true)));
     playBtn.addEventListener('click', () => (audio.paused ? audio.play() : audio.pause()));
     document.getElementById('prevTrack').addEventListener('click', () => load(current - 1, true));
     document.getElementById('nextTrack').addEventListener('click', () => load(current + 1, true));
@@ -530,7 +549,20 @@ function initPlayer() {
     audio.volume = Number(vol.value);
     vol.addEventListener('input', () => { audio.volume = Number(vol.value); });
 
+    dessiner();
     load(0, false);
+
+    // liste remplacée (version plus récente, ou mode éditeur) : on garde le morceau en cours s'il existe encore
+    window.DLBLecteur = {
+        changer(nouvelle) {
+            const enCours = !audio.paused && pistes[current] ? pistes[current].src : null;
+            pistes = nouvelle.slice();
+            dessiner();
+            const k = enCours ? pistes.findIndex(t => t.src === enCours) : -1;
+            if (k >= 0) { current = k; items.forEach((b, j) => b.classList.toggle('active', j === k)); }
+            else load(Math.min(current, Math.max(pistes.length - 1, 0)), false);
+        },
+    };
 }
 
 /* ---------- Formulaires (Web3Forms : les messages arrivent par mail) ---------- */

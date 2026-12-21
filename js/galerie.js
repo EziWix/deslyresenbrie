@@ -473,16 +473,18 @@ window.DLBGalerie = (() => {
         data = propre(await chargerPublic());
         rendu();
         if (typeof EDITEUR_DATA === 'undefined') return;
-        const lien = document.getElementById('galEditeurLien');
-        if (lien) { lien.hidden = false; lien.addEventListener('click', formulaireEditeur); }
+        // accès discret : rien n'est visible ; ?editeur dans l'adresse affiche la demande de mot de passe
+        const demande = /[?&]editeur\b/.test(location.search);
         let garde = null;
         try { garde = sessionStorage.getItem(STORE_ED); } catch { /* rien */ }
         if (garde) {
             try {
                 const cle = await crypto.subtle.importKey('raw', fromB64(garde), 'AES-GCM', false, ['decrypt']);
                 activer(await dechiffrer(cle));
+                return;
             } catch { /* clé périmée : on reste en lecture */ }
         }
+        if (demande) formulaireEditeur();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

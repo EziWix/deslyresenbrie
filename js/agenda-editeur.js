@@ -243,15 +243,17 @@
 
     async function init() {
         if (typeof EDITEUR_DATA === 'undefined' || !document.getElementById('upcomingEvents')) return;
-        const lien = document.getElementById('agEditeurLien');
-        if (lien) { lien.hidden = false; lien.addEventListener('click', formulaireMdp); }
+        // accès discret : rien n'est visible ; ?editeur dans l'adresse affiche la demande de mot de passe
         let garde = null;
         try { garde = sessionStorage.getItem(STORE_ED); } catch { /* rien */ }
-        if (!garde) return;
-        try {
-            const k = await crypto.subtle.importKey('raw', fromB64(garde), 'AES-GCM', false, ['decrypt']);
-            activer(await dechiffrer(k));
-        } catch { /* clé périmée */ }
+        if (garde) {
+            try {
+                const k = await crypto.subtle.importKey('raw', fromB64(garde), 'AES-GCM', false, ['decrypt']);
+                activer(await dechiffrer(k));
+                return;
+            } catch { /* clé périmée */ }
+        }
+        if (/[?&]editeur\b/.test(location.search)) formulaireMdp();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init);
 })();

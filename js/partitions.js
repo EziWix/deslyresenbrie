@@ -1092,7 +1092,7 @@ window.DLBPartitions = (() => {
             render(box);
         });
         const bar = root.querySelector('.editor-bar');
-        bar.innerHTML = `<span><i class="fas fa-pen-to-square"></i> <strong>Mode éditeur activé</strong> : modifiez le planning et les répétitions (boutons « Modifier »), et déposez, classez ou supprimez des partitions.</span>
+        bar.innerHTML = `<span><i class="fas fa-pen-to-square"></i> <strong>Mode éditeur activé</strong> : modifiez le planning et les répétitions (boutons « Modifier »), et déposez, classez ou supprimez des partitions. Dans cet onglet, la galerie, l'agenda et le lecteur de l'accueil sont aussi modifiables.</span>
             <button type="button" class="btn btn-outline editor-off"><i class="fas fa-lock"></i> Quitter</button>`;
         bar.classList.add('on');
         bar.querySelector('.editor-off').addEventListener('click', () => {
