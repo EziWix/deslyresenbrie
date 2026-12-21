@@ -35,7 +35,7 @@ const EVENTS = [
 const TRACKS = [
     {"titre":"The Witch and the Saint","src":"audio/the-witch-and-the-saint.mp3"},
     {"titre":"Dans les yeux d'Émilie","src":"audio/dans-les-yeux-demilie.mp3"},
-    {"titre":"France Gall","src":"audio/france-gall.mp3"},
+    {"titre":"France Gall (essai)","src":"audio/france-gall.mp3"},
     {"titre":"Forrest Gump","src":"audio/forrest-gump.mp3"},
     {"titre":"A Klezmer Karnival","src":"audio/a-klezmer-karnival.mp3"}
 ];
