@@ -332,7 +332,7 @@ window.DLBGalerie = (() => {
                     return;
                 }
                 modifier('Galerie : photo supprimée', () => { data.photos.splice(data.photos.indexOf(p), 1); },
-                    apercus.has(p.src) ? [] : [p.src], 'Photo supprimée.');
+                    [p.src], 'Photo supprimée.');
             });
         });
 
