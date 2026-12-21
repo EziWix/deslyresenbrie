@@ -122,13 +122,18 @@
             const src = li.dataset.src;
             const t = liste.find(x => x.src === src);
             const champ = li.querySelector('.lec-titre');
+            let envoye = false;
             const valider = () => {
                 const v = champ.value.replace(/\s+/g, ' ').trim();
                 if (!v) { champ.value = t.titre; return; }
-                if (v === t.titre) return;
+                if (v === t.titre || envoye) return;
+                envoye = true;
                 sauver(`Lecteur : « ${t.titre} » renommé`, l => l.map(x => (x.src === src ? { ...x, titre: v } : x)), `Morceau renommé en « ${v} ».`);
             };
-            champ.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); champ.blur(); } if (e.key === 'Escape') { champ.value = t.titre; champ.blur(); } });
+            champ.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); valider(); }
+                if (e.key === 'Escape') { champ.value = t.titre; champ.blur(); }
+            });
             champ.addEventListener('blur', valider);
             li.querySelectorAll('[data-act="haut"], [data-act="bas"]').forEach(b => b.addEventListener('click', () => {
                 const d = b.dataset.act === 'haut' ? -1 : 1;
