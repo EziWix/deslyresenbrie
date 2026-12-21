@@ -1441,3 +1441,32 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .part-folder.drop-into > summary .part-icon { color: var(--red-sh); }
 .part-item.movable { cursor: grab; }
 .part-item.movable:active { cursor: grabbing; }
+
+/* Galerie en 3 cases + mode éditeur */
+.gal-cases { display: grid; gap: 44px; }
+.gal-titre { display: flex; align-items: center; gap: 12px; font-family: var(--font-title); font-weight: 400; font-size: 1.6rem; margin: 0 0 16px; }
+.gal-titre i { color: var(--red); }
+.gal-titre small { font-family: var(--font-body); font-size: .85rem; font-weight: 600; color: var(--muted); }
+.gal-case { border-radius: var(--radius); transition: background .2s, box-shadow .2s; }
+.gal-case.gal-over { background: #ffeeed; box-shadow: 0 0 0 3px rgba(227, 19, 31, .3); }
+.gal-item { position: relative; }
+.gal-item figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px; font-size: .85rem; font-weight: 600; color: #fff; background: linear-gradient(transparent, rgba(14, 5, 7, .78)); pointer-events: none; }
+.gal-item.dragging { opacity: .4; outline: 3px dashed var(--red); }
+.gal-item[draggable="true"] { cursor: grab; }
+.gal-actions { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.gal-actions select, .gal-actions button { font: 600 .78rem var(--font-body); height: 32px; border-radius: 9px; border: none; background: rgba(255, 255, 255, .94); color: var(--text); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.gal-actions select { padding: 0 6px; max-width: 130px; margin-right: auto; }
+.gal-actions button { min-width: 32px; padding: 0 9px; }
+.gal-actions button:hover { color: var(--red-sh); }
+.gal-actions .gal-suppr[data-confirm="1"] { background: var(--red); color: #fff; }
+.gal-legende-champ { position: absolute; left: 8px; right: 8px; bottom: 8px; font: inherit; font-size: .88rem; padding: 8px 10px; border-radius: 9px; border: 2px solid var(--red); }
+.gal-drop { display: flex; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 14px; border: 2px dashed rgba(227, 19, 31, .45); border-radius: 14px; background: #fff8f6; color: var(--muted); cursor: pointer; font-size: .92rem; }
+.gal-drop i { font-size: 1.5rem; color: var(--red); }
+.gal-drop strong { color: var(--text); }
+.gal-drop:hover { background: #ffeeed; }
+.gal-statut { margin-bottom: 18px; }
+#galEditeur { margin-bottom: 22px; }
+.gal-editeur-lien { text-align: center; margin: 40px 0 0; }
+.gal-editeur-lien button { font: 600 .82rem var(--font-body); color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; }
+.lb-legende { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); margin: 0; color: #fff; font-weight: 600; text-align: center; max-width: 90%; }
+@media (max-width: 600px) { .gal-actions select { max-width: 110px; } .gal-drop { flex-direction: column; text-align: center; } }
