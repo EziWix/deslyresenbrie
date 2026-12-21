@@ -48,6 +48,22 @@ const PHOTOS = [
 ];
 
 /*
+   PUBLICITÉS (page « Publicités » : orchestres amis, leurs concerts, partenaires…)
+   - titre   : obligatoire
+   - qui     : facultatif, l'orchestre ou la structure (ex. "Harmonie de …")
+   - texte   : facultatif, quelques lignes
+   - date    : facultatif, "AAAA-MM-JJ" ; une fois passée, la pub disparaît toute seule
+   - heure, lieu : facultatif
+   - image   : facultatif, l'affiche, à déposer dans images/pubs/ (ex. "images/pubs/concert.jpg")
+   - lien    : facultatif, site, billetterie ou page Facebook ; bouton : texte du bouton (par défaut « En savoir plus »)
+   Les pubs s'affichent dans l'ordre de cette liste.
+*/
+const PUBS = [
+    // { titre: "Concert de printemps", qui: "Harmonie de …", date: "2027-04-10", heure: "20h30", lieu: "Salle des fêtes, …",
+    //   texte: "…", image: "images/pubs/affiche.jpg", lien: "https://…", bouton: "Réserver" },
+];
+
+/*
    LIVRE D'OR
    Les messages envoyés depuis le site arrivent par mail (Web3Forms).
    Pour publier un message, l'ajouter ici :

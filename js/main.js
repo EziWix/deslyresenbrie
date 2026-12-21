@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initHeader();
     renderEvents();
     renderGallery();
+    renderPubs();
     initPlayer();
     initContactForm();
     initGuestbook();
@@ -347,6 +348,38 @@ function renderEvents() {
         if (past.length) pastBox.innerHTML = agendaGroupsHTML(past, true);
         else if (block) block.hidden = true;
     }
+}
+
+/* ---------- Publicités (orchestres amis, partenaires) ---------- */
+function renderPubs() {
+    const box = document.getElementById('pubs');
+    if (!box || typeof PUBS === 'undefined') return;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const list = PUBS.filter(p => p && p.titre && (!p.date || parseDate(p.date) >= today));
+    if (!list.length) {
+        box.innerHTML = `<div class="events-empty"><i class="fas fa-bullhorn"></i>Bientôt ici : les concerts et les projets de nos amis musiciens.</div>`;
+        return;
+    }
+    box.innerHTML = list.map(p => {
+        const d = p.date ? parseDate(p.date) : null;
+        const quand = d ? `${d.getDate()} ${MOIS_LONGS[d.getMonth()]} ${d.getFullYear()}${p.heure ? ' · ' + esc(p.heure) : ''}` : (p.heure ? esc(p.heure) : '');
+        return `
+        <article class="pub reveal">
+            ${p.image ? `<a class="pub-visuel"${p.lien ? ` href="${esc(p.lien)}" target="_blank" rel="noopener"` : ''}><img src="${esc(p.image)}" alt="${esc(p.titre)}" loading="lazy"></a>` : ''}
+            <div class="pub-corps">
+                ${p.qui ? `<span class="pub-qui"><i class="fas fa-music"></i> ${esc(p.qui)}</span>` : ''}
+                <h2 class="pub-titre">${esc(p.titre)}</h2>
+                ${quand || p.lieu ? `<div class="pub-infos">
+                    ${quand ? `<span><i class="far fa-calendar"></i> ${quand}</span>` : ''}
+                    ${p.lieu ? `<span><i class="fas fa-location-dot"></i> ${esc(p.lieu)}</span>` : ''}
+                </div>` : ''}
+                ${p.texte ? `<p>${esc(p.texte)}</p>` : ''}
+                ${p.lien ? `<a class="btn btn-primary" href="${esc(p.lien)}" target="_blank" rel="noopener">${esc(p.bouton || 'En savoir plus')} <i class="fas fa-arrow-up-right-from-square"></i></a>` : ''}
+            </div>
+        </article>`;
+    }).join('');
 }
 
 /* ---------- Galerie + visionneuse ---------- */

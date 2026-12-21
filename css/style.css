@@ -102,7 +102,7 @@ a { color: inherit; text-decoration: none; }
 .site-header { position: fixed; top: 14px; left: 0; right: 0; z-index: 100; pointer-events: none; }
 .header-inner {
     pointer-events: auto; position: relative;
-    width: min(1260px, 100% - 24px); margin-inline: auto; height: 62px; padding: 0 10px 0 14px;
+    width: min(1360px, 100% - 24px); margin-inline: auto; height: 62px; padding: 0 10px 0 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: rgba(30, 13, 17, .78); backdrop-filter: blur(14px) saturate(1.3);
     border: 1px solid var(--line-d); border-radius: 20px;
@@ -657,7 +657,7 @@ a.chip:hover { background: var(--red); border-color: var(--red); }
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1300px) {
+@media (max-width: 1400px) {
     .hamburger { display: block; }
     .main-nav {
         position: absolute; top: calc(100% + 10px); left: 0; right: 0;
@@ -1409,4 +1409,24 @@ html.en-appli .app-chip.notif-chip { display: grid !important; bottom: calc(76px
     .notif-envoi > summary { padding: 16px 18px; }
     .notif-form { padding: 16px 18px 20px; }
     .notif-form input, .notif-form textarea, .notif-form select { font-size: 16px; }
+}
+
+/* Publicités : orchestres amis, partenaires */
+.pubs { display: grid; gap: 26px; max-width: 980px; margin-inline: auto; }
+.pub { display: grid; grid-template-columns: minmax(0, 300px) 1fr; background: var(--white); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 0 var(--cream-2); overflow: hidden; }
+.pub:not(:has(.pub-visuel)) { grid-template-columns: 1fr; }
+.pub-visuel { display: block; background: var(--cream-2); }
+.pub-visuel img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
+a.pub-visuel[href]:hover img { transform: scale(1.04); }
+.pub-corps { padding: 26px 28px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pub-qui { font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--red); }
+.pub-titre { font-family: var(--font-title); font-weight: 400; font-size: 1.6rem; line-height: 1.15; margin: 0; }
+.pub-infos { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .92rem; }
+.pub-infos i { color: var(--red); margin-right: 4px; }
+.pub-corps p { margin: 0; color: var(--text); }
+.pub-corps .btn { margin-top: 6px; }
+@media (max-width: 680px) {
+    .pub { grid-template-columns: 1fr; }
+    .pub-visuel img { height: auto; max-height: 420px; object-fit: contain; }
+    .pub-corps { padding: 20px; }
 }
