@@ -33,6 +33,9 @@ const EVENTS = [
    {"titre": "...", "src": "audio/nom.mp3"} (un morceau par ligne).
 */
 const TRACKS = [
+    {"titre":"Le Roi Lion","src":"audio/le-roi-lion.mp3"},
+    {"titre":"Avatar","src":"audio/avatar.mp3"},
+    {"titre":"James Bond","src":"audio/james-bond.mp3"},
     {"titre":"The Witch and the Saint","src":"audio/the-witch-and-the-saint.mp3"},
     {"titre":"Dans les yeux d'Émilie","src":"audio/dans-les-yeux-demilie.mp3"},
     {"titre":"France Gall","src":"audio/france-gall.mp3"},
