@@ -682,7 +682,8 @@ function initGuestbook() {
             const d = await r.json();
             if (!d.ok) throw new Error(d.erreur || 'refus');
             form.reset();
-            dire('ok', "Merci pour votre message ! Il apparaîtra dans le livre d'or après relecture par l'association.");
+            if (Array.isArray(d.messages)) afficher(fixes.concat(d.messages));
+            dire('ok', "Merci pour votre message ! Il est publié dans le livre d'or ci-dessous.");
         } catch (err) {
             dire('err', err && err.message && err.message !== 'refus' && !/fetch|network|json/i.test(err.message) ? err.message : "L'envoi n'a pas marché. Réessayez dans un instant.");
         } finally {

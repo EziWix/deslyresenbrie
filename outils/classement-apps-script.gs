@@ -20,10 +20,10 @@
  * Le service d'envoi (GitHub Actions du dépôt des partitions) lit cette liste avec un
  * mot de passe dont seule l'empreinte SHA-256 est écrite ici (CLE_ENVOI_SHA256).
  * LIVRE D'OR (même script) : l'onglet « Livre d'or » reçoit les messages envoyés depuis le
- * site (statut « en attente »). Ils ne s'affichent qu'une fois « publié ». La modération se
- * fait sur la page Livre d'or du site en mode éditeur, avec une preuve tirée de la clé
- * d'écriture des éditeurs (seule son empreinte est écrite ici : MODERATION_SHA256).
- * On peut aussi changer le statut directement dans la feuille (publié / refusé).
+ * site ; ils sont publiés tout de suite (statut « publié »), sauf s'ils contiennent un gros mot.
+ * Pour retirer un message : sur la page Livre d'or du site en mode éditeur (preuve tirée de la
+ * clé d'écriture des éditeurs, seule son empreinte est ici : MODERATION_SHA256), ou bien
+ * écrire « refusé » dans sa colonne Statut, ou supprimer sa ligne dans la feuille.
  *
  * Après une modification de ce script : Déployer > Gérer les déploiements > modifier
  * (crayon) > Version : Nouvelle version (l'URL reste la même).
@@ -215,6 +215,8 @@ function livredor_(d) {
     const nom = String(d.nom || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     const message = String(d.message || '').trim().replace(/\r/g, '').slice(0, 1500);
     if (nom.length < 2 || message.length < 3) return json_({ ok: false, erreur: 'Indiquez votre nom et un message.' });
+    const mots = (nom + ' ' + message).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
+    if (mots.some(m => MOTS_INTERDITS.indexOf(m) !== -1)) return json_({ ok: false, erreur: 'Message refusé : merci de rester poli.' });
     // pas plus de 20 messages par heure pour tout le site (contre les robots)
     const cache = CacheService.getScriptCache();
     const cle = 'lo' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyyMMddHH');
@@ -224,11 +226,12 @@ function livredor_(d) {
     const verrou = LockService.getScriptLock();
     verrou.waitLock(10000);
     try {
-      livre_().appendRow([new Date(), Utilities.getUuid().slice(0, 8), nom, message, 'en attente']);
+      livre_().appendRow([new Date(), Utilities.getUuid().slice(0, 8), nom, message, 'publié']);
+      CacheService.getScriptCache().remove('livredor');
     } finally {
       verrou.releaseLock();
     }
-    return json_({ ok: true });
+    return json_({ ok: true, messages: publies_() });
   }
   // modération : réservée aux éditeurs du site
   if (hex256_(d.preuve) !== MODERATION_SHA256) return json_({ ok: false, erreur: 'Accès refusé.' });

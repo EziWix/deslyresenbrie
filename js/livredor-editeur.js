@@ -37,22 +37,21 @@
     }
 
     function afficher() {
-        const attente = messages.filter(m => !/^publi|^refus/i.test(m.statut));
-        const traites = messages.filter(m => /^publi|^refus/i.test(m.statut));
+        const enLigne = messages.filter(m => !/^refus/i.test(m.statut));
+        const retires = messages.filter(m => /^refus/i.test(m.statut));
         const ligne = m => `
             <article class="livre-modo${/^publi/i.test(m.statut) ? ' publie' : /^refus/i.test(m.statut) ? ' refuse' : ''}" data-id="${esc(m.id)}">
                 <div class="livre-modo-tete"><strong>${esc(m.nom)}</strong><span>${esc(m.date.split('-').reverse().join('/'))} · ${esc(m.statut || 'en attente')}</span></div>
                 <p>${esc(m.message).replace(/\n/g, '<br>')}</p>
                 <div class="livre-modo-boutons">
-                    ${/^publi/i.test(m.statut) ? '' : '<button type="button" class="btn btn-primary" data-act="publié"><i class="fas fa-check"></i> Publier</button>'}
-                    ${/^refus/i.test(m.statut) ? '' : `<button type="button" class="btn btn-outline" data-act="refusé"><i class="fas fa-eye-slash"></i> ${/^publi/i.test(m.statut) ? 'Retirer du site' : 'Refuser'}</button>`}
+                    ${/^refus/i.test(m.statut) ? '<button type="button" class="btn btn-primary" data-act="publié"><i class="fas fa-eye"></i> Remettre sur le site</button>' : '<button type="button" class="btn btn-outline" data-act="refusé"><i class="fas fa-eye-slash"></i> Retirer du site</button>'}
                     <button type="button" class="btn btn-outline livre-suppr" data-act="supprimer"><i class="fas fa-trash"></i></button>
                 </div>
             </article>`;
         zone().querySelector('.livre-panneau').innerHTML = `
-            <h3>Messages en attente (${attente.length})</h3>
-            ${attente.map(ligne).join('') || '<p class="livre-vide">Aucun message en attente.</p>'}
-            ${traites.length ? `<details class="ag-passees"><summary>Messages déjà traités (${traites.length})</summary>${traites.map(ligne).join('')}</details>` : ''}`;
+            <h3>Messages sur le site (${enLigne.length})</h3>
+            ${enLigne.map(ligne).join('') || '<p class="livre-vide">Aucun message pour le moment.</p>'}
+            ${retires.length ? `<details class="ag-passees"><summary>Messages retirés (${retires.length})</summary>${retires.map(ligne).join('')}</details>` : ''}`;
     }
 
     document.addEventListener('click', async e => {
@@ -79,7 +78,7 @@
             } else {
                 await appel({ action: 'livredor_statut', id, statut: act });
                 m.statut = act;
-                status('ok', act === 'publié' ? `Message de ${m.nom} publié : il apparaît dans le livre d'or (jusqu'à 2 minutes).` : `Message de ${m.nom} masqué.`);
+                status('ok', act === 'publié' ? `Message de ${m.nom} remis sur le site.` : `Message de ${m.nom} retiré du site.`);
             }
             afficher();
         } catch (err) {
@@ -111,7 +110,7 @@
         preuve = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
         const z = zone();
         z.hidden = false;
-        z.innerHTML = `<div class="editor-bar on"><span><i class="fas fa-pen-to-square"></i> <strong>Modération du livre d'or</strong> : publiez ou refusez les messages reçus.</span>
+        z.innerHTML = `<div class="editor-bar on"><span><i class="fas fa-pen-to-square"></i> <strong>Livre d'or</strong> : les messages s'affichent tout de suite ; ici vous pouvez en retirer un ou le supprimer.</span>
                 <span class="ag-barre-boutons"><button type="button" class="btn btn-outline livre-recharger"><i class="fas fa-rotate"></i> Actualiser</button>
                 <button type="button" class="btn btn-outline livre-quitter"><i class="fas fa-lock"></i> Quitter</button></span></div>
             <p id="livreStatut" class="form-status" hidden role="status"></p>
