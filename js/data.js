@@ -37,7 +37,6 @@ const TRACKS = [
     {"titre":"Dans les yeux d'Émilie","src":"audio/dans-les-yeux-demilie.mp3"},
     {"titre":"France Gall","src":"audio/france-gall.mp3"},
     {"titre":"Forrest Gump","src":"audio/forrest-gump.mp3"},
-    {"titre":"ZZ test morceau","src":"audio/zz-test-morceau.mp3"},
     {"titre":"A Klezmer Karnival","src":"audio/a-klezmer-karnival.mp3"}
 ];
 
