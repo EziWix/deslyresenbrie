@@ -27,8 +27,8 @@
  *
  * CONTACT (même script) : le formulaire de la page Contact envoie un mail à CONTACT_MAIL
  * (« Répondre » écrit directement à la personne). Rien n'est gardé dans la feuille.
- * Expéditeur : CONTACT_MAIL si l'adresse est ajoutée dans Gmail (Paramètres > Comptes >
- * Envoyer des e-mails en tant que, SMTP smtp.mail.ovh.net port 465 SSL), sinon le Gmail du compte.
+ * Expéditeur : une adresse ajoutée dans Gmail (Paramètres > Comptes > Envoyer des e-mails en
+ * tant que) : CONTACT_MAIL en priorité, sinon la première de la liste ; à défaut, le Gmail du compte.
  *
  * Après une modification de ce script : Déployer > Gérer les déploiements > modifier
  * (crayon) > Version : Nouvelle version (l'URL reste la même).
@@ -289,14 +289,18 @@ function contact_(d) {
   const objet = '[Site] ' + sujet + ' — ' + prenom + ' ' + nom;
   // expéditeur « contact@deslyresenbrie.fr » si cette adresse est ajoutée dans Gmail (Envoyer en tant que),
   // sinon le Gmail du compte qui possède ce script
-  let alias = false;
-  try { alias = GmailApp.getAliases().indexOf(CONTACT_MAIL) !== -1; } catch (err) { alias = false; }
+  // (n'importe quelle adresse ajoutée dans « Envoyer en tant que » convient : contact@ en priorité, sinon la première)
+  let alias = '';
+  try {
+    const liste = GmailApp.getAliases();
+    alias = liste.indexOf(CONTACT_MAIL) !== -1 ? CONTACT_MAIL : (liste[0] || '');
+  } catch (err) { alias = ''; }
   if (alias) {
-    GmailApp.sendEmail(CONTACT_MAIL, objet, corps, { from: CONTACT_MAIL, name: 'Site Des Lyres en Brie', replyTo: email, htmlBody: corpsHtml });
+    GmailApp.sendEmail(CONTACT_MAIL, objet, corps, { from: alias, name: 'Site Des Lyres en Brie', replyTo: email, htmlBody: corpsHtml });
   } else {
     MailApp.sendEmail({ to: CONTACT_MAIL, replyTo: email, name: 'Site Des Lyres en Brie', subject: objet, body: corps, htmlBody: corpsHtml });
   }
-  return json_({ ok: true, expediteur: alias ? 'contact' : 'gmail' });
+  return json_({ ok: true, expediteur: alias ? 'alias' : 'gmail' });
 }
 
 function doGet(e) {
