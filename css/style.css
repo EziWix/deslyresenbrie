@@ -1547,3 +1547,27 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .section-projet { padding-top: 72px; padding-bottom: 48px; }
 .section-projet + .section { padding-top: 64px; }
 @media (max-width: 700px) { .section-projet { padding-top: 56px; padding-bottom: 36px; } .section-projet + .section { padding-top: 48px; } }
+
+/* Publicités : mode éditeur */
+#pubEditeur, #pubStatut { max-width: 980px; margin: 0 auto 20px; }
+.pub { position: relative; }
+.pub-edition { display: flex; gap: 6px; flex-wrap: wrap; }
+.pub > .pub-edition { position: absolute; top: 10px; right: 10px; z-index: 2; }
+.pub-edition button { font: 600 .82rem var(--font-body); height: 34px; min-width: 34px; padding: 0 10px; border-radius: 9px; border: 2px solid var(--line); background: rgba(255, 255, 255, .96); color: var(--text); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.pub-edition button:hover:not(:disabled) { border-color: var(--red); color: var(--red-sh); }
+.pub-edition button:disabled { opacity: .35; cursor: default; }
+.pub-edition .pub-suppr[data-confirm="1"] { background: var(--red); border-color: var(--red); color: #fff; }
+.ag-passee .pub-edition { margin-left: auto; }
+.pub-form textarea { font: inherit; font-size: 1rem; font-weight: 400; color: var(--text); padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--cream); resize: vertical; }
+.pub-form textarea:focus { outline: none; border-color: var(--red); }
+.pub-affiche, .pub-liens { display: grid; gap: 8px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.pub-affiche-zone { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pub-affiche-apercu { width: 90px; height: 120px; object-fit: cover; border-radius: 10px; border: 2px solid var(--line); }
+.pub-liens-liste { display: grid; gap: 8px; }
+.pub-lien-ligne { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; }
+.pub-lien-ligne input { font: inherit; font-size: .95rem; font-weight: 400; color: var(--text); padding: 9px 11px; border: 2px solid var(--line); border-radius: 10px; background: var(--cream); min-width: 0; }
+.pub-lien-moins { border: 2px solid var(--line); background: var(--cream); border-radius: 10px; width: 40px; cursor: pointer; color: var(--muted); }
+.pub-lien-moins:hover { color: var(--red-sh); border-color: var(--red); }
+.pub-form .btn { padding: 9px 14px; font-size: .9rem; }
+.pub-liens .pub-lien-plus { justify-self: start; }
+@media (max-width: 600px) { .pub-lien-ligne { grid-template-columns: 1fr auto; } .pub-lien-ligne input[name="lienUrl"] { grid-column: 1; } .pub-lien-moins { grid-row: 1 / span 2; grid-column: 2; } .pub > .pub-edition { position: static; padding: 10px 10px 0; } }

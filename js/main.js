@@ -111,7 +111,7 @@ function reafficherAgenda() {
     initReveal();
 }
 async function rafraichirAgenda() {
-    if (!document.getElementById('nextEvents') && !document.getElementById('upcomingEvents') && !document.querySelector('.hero-badge') && !document.getElementById('playlist')) return;
+    if (!document.getElementById('nextEvents') && !document.getElementById('upcomingEvents') && !document.querySelector('.hero-badge') && !document.getElementById('playlist') && !document.getElementById('pubs')) return;
     try {
         const r = await fetch(`js/data.js?t=${Date.now()}`, { cache: 'no-store' });
         if (!r.ok) return;
@@ -120,6 +120,12 @@ async function rafraichirAgenda() {
         if (morceaux && window.DLBLecteur && !window.LECTEUR_EDITEUR && typeof TRACKS !== 'undefined' && JSON.stringify(morceaux) !== JSON.stringify(TRACKS)) {
             window.TRACKS_LIVE = morceaux;
             window.DLBLecteur.changer(morceaux);
+        }
+        const pubs = listeDepuisTexte(texte, 'PUBS');
+        if (pubs && document.getElementById('pubs') && !window.PUBS_EDITEUR && typeof PUBS !== 'undefined' && JSON.stringify(pubs) !== JSON.stringify(PUBS)) {
+            window.PUBS_LIVE = pubs;
+            renderPubs();
+            initReveal();
         }
         const liste = agendaDepuisTexte(texte);
         if (!liste || window.AGENDA_EDITEUR) return;
@@ -395,10 +401,11 @@ function renderEvents() {
 function renderPubs() {
     const box = document.getElementById('pubs');
     if (!box || typeof PUBS === 'undefined') return;
+    const source = window.PUBS_LIVE || PUBS;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const list = PUBS.filter(p => p && p.titre && (!(p.fin || p.date) || parseDate(p.fin || p.date) >= today));
+    const list = source.filter(p => p && p.titre && (!(p.fin || p.date) || parseDate(p.fin || p.date) >= today));
     if (!list.length) {
         box.innerHTML = `<div class="events-empty"><i class="fas fa-bullhorn"></i>Bientôt ici : les concerts et les projets de nos amis musiciens.</div>`;
         return;
@@ -411,7 +418,7 @@ function renderPubs() {
         const liens = (p.liens || (p.lien ? [{ texte: p.bouton || 'En savoir plus', url: p.lien }] : [])).filter(l => l && l.url);
         const bouton = (l, i) => `<a class="btn ${l.style === 'secondaire' || (!l.style && i > 0 && !/r[ée]serv/i.test(l.texte || '')) ? 'btn-outline' : 'btn-primary'}" href="${esc(l.url)}" target="_blank" rel="noopener">${l.icone ? `<i class="${esc(l.icone)}"></i> ` : ''}${esc(l.texte || 'En savoir plus')}</a>`;
         return `
-        <article class="pub reveal">
+        <article class="pub reveal" data-k="${esc(p.titre)}">
             ${p.image ? `<a class="pub-visuel" href="${esc(p.image)}" target="_blank" rel="noopener" title="Voir l'affiche en grand"><img src="${esc(p.image)}" alt="Affiche : ${esc(p.titre)}" loading="lazy"></a>` : ''}
             <div class="pub-corps">
                 ${p.qui ? `<span class="pub-qui"><i class="fas fa-music"></i> ${esc(p.qui)}</span>` : ''}
