@@ -25,6 +25,9 @@
  * clé d'écriture des éditeurs, seule son empreinte est ici : MODERATION_SHA256), ou bien
  * écrire « refusé » dans sa colonne Statut, ou supprimer sa ligne dans la feuille.
  *
+ * CONTACT (même script) : le formulaire de la page Contact envoie un mail à CONTACT_MAIL
+ * (« Répondre » écrit directement à la personne). Rien n'est gardé dans la feuille.
+ *
  * Après une modification de ce script : Déployer > Gérer les déploiements > modifier
  * (crayon) > Version : Nouvelle version (l'URL reste la même).
  */
@@ -39,6 +42,8 @@ const MOTS_INTERDITS = ['merde', 'pute', 'putain', 'connard', 'conard', 'salope'
 const CLE_ENVOI_SHA256 = 'ca4fd02696350e3b61433b86f8b2a0b5c645a2d90cf4fba146fe3d2023b03e27';
 const ONGLET_ABONNES = 'Abonnés';
 const ONGLET_LIVRE = "Livre d'or";
+const CONTACT_MAIL = 'contact@deslyresenbrie.fr';
+const SUJETS_CONTACT = ['Renseignement', "Rejoindre l'association", 'Demande de prestation', 'Autre'];
 // empreinte de la preuve des éditeurs (calculée à partir de leur clé d'écriture, qui n'est pas ici)
 const MODERATION_SHA256 = '1e90418461faeb3a46a0408f487bc4246dcc94e464becb6ca7e146ea37b4f793';
 const CANAUX = ['public', 'membres'];
@@ -252,6 +257,44 @@ function livredor_(d) {
   }
 }
 
+/* ---------- contact : envoi par mail ---------- */
+function contact_(d) {
+  if (d.piege) return json_({ ok: true });  // robot : on fait semblant
+  const propre = (v, n) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, n);
+  const nom = propre(d.nom, 60), prenom = propre(d.prenom, 60), email = propre(d.email, 120), tel = propre(d.telephone, 30);
+  const sujet = SUJETS_CONTACT.indexOf(d.sujet) !== -1 ? d.sujet : 'Autre';
+  const message = String(d.message || '').trim().replace(/\r/g, '').slice(0, 5000);
+  if (!nom || !prenom || message.length < 3) return json_({ ok: false, erreur: 'Merci de remplir votre nom, prénom et message.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json_({ ok: false, erreur: 'Adresse e-mail invalide.' });
+  // pas plus de 30 demandes par heure pour tout le site (contre les robots)
+  const cache = CacheService.getScriptCache();
+  const cle = 'ct' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyyMMddHH');
+  const nb = Number(cache.get(cle) || 0);
+  if (nb >= 30) return json_({ ok: false, erreur: 'Beaucoup de demandes en ce moment : réessayez plus tard ou écrivez-nous directement.' });
+  cache.put(cle, String(nb + 1), 3600);
+  const html = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const corps = 'Nouvelle demande depuis le site deslyresenbrie.fr\n\n'
+    + 'Sujet : ' + sujet + '\nNom : ' + prenom + ' ' + nom + '\nE-mail : ' + email + (tel ? '\nTéléphone : ' + tel : '')
+    + '\n\nMessage :\n' + message + '\n\n(Répondez simplement à ce mail pour écrire à ' + prenom + '.)';
+  const corpsHtml = '<p style="color:#7a6366">Nouvelle demande depuis le site <b>deslyresenbrie.fr</b></p>'
+    + '<table style="border-collapse:collapse;font-family:sans-serif">'
+    + '<tr><td style="padding:4px 12px 4px 0;color:#7a6366">Sujet</td><td><b>' + html(sujet) + '</b></td></tr>'
+    + '<tr><td style="padding:4px 12px 4px 0;color:#7a6366">Nom</td><td>' + html(prenom + ' ' + nom) + '</td></tr>'
+    + '<tr><td style="padding:4px 12px 4px 0;color:#7a6366">E-mail</td><td><a href="mailto:' + html(email) + '">' + html(email) + '</a></td></tr>'
+    + (tel ? '<tr><td style="padding:4px 12px 4px 0;color:#7a6366">Téléphone</td><td><a href="tel:' + html(tel) + '">' + html(tel) + '</a></td></tr>' : '')
+    + '</table><p style="white-space:pre-wrap;font-family:sans-serif;border-left:4px solid #e3131f;padding-left:12px">' + html(message) + '</p>'
+    + '<p style="color:#7a6366;font-size:13px">Répondez simplement à ce mail pour écrire à ' + html(prenom) + '.</p>';
+  MailApp.sendEmail({
+    to: CONTACT_MAIL,
+    replyTo: email,
+    name: 'Site Des Lyres en Brie',
+    subject: '[Site] ' + sujet + ' — ' + prenom + ' ' + nom,
+    body: corps,
+    htmlBody: corpsHtml,
+  });
+  return json_({ ok: true });
+}
+
 function doGet(e) {
   if (e && e.parameter && e.parameter.livredor) return json_({ ok: true, messages: publies_() });
   const liste = classement_();
@@ -261,6 +304,7 @@ function doGet(e) {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erreur: 'Données illisibles.' }); }
+  if (d && d.action === 'contact') return contact_(d);
   if (d && d.action && String(d.action).indexOf('livredor') === 0) return livredor_(d);
   if (d && d.action) return notifications_(d);
 

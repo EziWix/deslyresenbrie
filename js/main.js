@@ -625,9 +625,34 @@ function initContactForm() {
         new URLSearchParams(location.search).get('sujet')];
     if (preset) form.querySelector('#sujet').value = preset;
 
-    initWebForm(form, document.getElementById('formStatus'), {
-        subject: d => `Contact — ${d.get('sujet')} — ${d.get('prenom')} ${d.get('nom')}`,
-        ok: 'Merci ! Votre message a bien été envoyé, nous vous répondons vite.',
+    // envoi par mail à contact@deslyresenbrie.fr, via le script Google du site
+    const SCRIPT = typeof CLASSEMENT_URL !== 'undefined' ? CLASSEMENT_URL : '';
+    const statusEl = document.getElementById('formStatus');
+    const btn = form.querySelector('button[type="submit"]');
+    const setStatus = (type, text) => { statusEl.className = 'form-status ' + type; statusEl.textContent = text; };
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!form.reportValidity()) return;
+        if (!SCRIPT) { setStatus('err', "Le formulaire n'est pas disponible. Écrivez-nous à contact@deslyresenbrie.fr."); return; }
+        const d = Object.fromEntries(new FormData(form));
+        btn.disabled = true;
+        const label = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi…';
+        try {
+            const r = await fetch(SCRIPT, { method: 'POST', body: JSON.stringify({
+                action: 'contact', nom: d.nom, prenom: d.prenom, email: d.email, telephone: d.telephone, sujet: d.sujet, message: d.message, piege: d.botcheck ? 1 : 0,
+            }) });
+            const json = await r.json();
+            if (!json.ok) throw new Error(json.erreur || '');
+            form.reset();
+            setStatus('ok', 'Merci ! Votre message a bien été envoyé, nous vous répondons vite.');
+        } catch (err) {
+            setStatus('err', err && err.message && !/fetch|network|json|token/i.test(err.message) ? err.message
+                : "L'envoi n'a pas marché. Réessayez dans un instant, ou écrivez-nous à contact@deslyresenbrie.fr.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = label;
+        }
     });
 }
 
