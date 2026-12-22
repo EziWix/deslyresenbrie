@@ -941,7 +941,7 @@ html.parade-full-lock .to-top, html.parade-full-lock .site-header { visibility: 
 .parade-board-foot { margin-top: 12px; font-size: .84rem; color: var(--on-dark-dim); text-align: center; }
 .parade-overlay { overflow-y: auto; }
 #paradeOver { gap: 10px; }
-.parade-send { width: 100%; max-width: 310px; display: grid; gap: 6px; text-align: left; }
+.parade-send { width: 100%; max-width: 290px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: left; }
 .parade-send[hidden] { display: none; }
 .parade-send label { font-size: .82rem; font-weight: 600; color: var(--on-dark-mid); }
 .parade-send-row { display: flex; gap: 8px; }
@@ -951,7 +951,7 @@ html.parade-full-lock .to-top, html.parade-full-lock .site-header { visibility: 
 }
 .parade-send input:focus { border-color: var(--red-hi); }
 .parade-send input::placeholder { color: var(--on-dark-dim); }
-.parade-send .btn { padding: 10px 14px; font-size: .9rem; }
+.parade-send .btn { flex: none; padding: 10px 14px; font-size: .9rem; }
 .parade-send-msg { font-size: .85rem !important; min-height: 1.2em; max-width: none !important; }
 .parade-send-msg.is-ok { color: #f2c14e !important; font-weight: 600; }
 .parade-send-msg.is-error { color: var(--red-hi) !important; }
@@ -1660,6 +1660,4 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .concert-choix { width: 100%; margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .2); background: var(--ink); color: #fff; font: 600 .95rem var(--font-body); cursor: pointer; }
 .concert-choix:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
 #concertFin { gap: 9px; }
-#concertEnvoi { grid-template-columns: minmax(0, 1fr); }
-#concertEnvoi .btn { flex: none; }
 @media (max-width: 420px) { #concertFin { gap: 6px; } #concertFin .btn { padding-block: 9px; } #concertFin h2 { font-size: 1.5rem; } #concertFin .concert-etoiles { font-size: 1.3rem !important; } #concertMenu h2 span { display: inline; } #concertMenu h2 { font-size: 1.35rem; } }
