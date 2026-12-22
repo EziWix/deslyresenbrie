@@ -12,7 +12,7 @@ import { build } from './instruments-models.js';
    Un fichier models/<id>.glb remplace le modèle codé de l'instrument.
    view : direction de la caméra au premier affichage
    rot  : rotation [x, y, z] en degrés appliquée au modèle (facultatif) */
-const MODELS_VERSION = 7;  // à incrémenter quand on remplace un .glb (et refaire sa vignette dans images/instruments/)
+const MODELS_VERSION = 8;  // à incrémenter quand on remplace un .glb (et refaire sa vignette dans images/instruments/)
 const GLB = {
     'trompette':     { view: [0.3, 0.25, 1] },
     'trombone':      { view: [0.3, 0.25, 1] },
@@ -24,7 +24,7 @@ const GLB = {
     'saxophone':     { view: [0.5, 0.1, 1] },
     'sax-tenor':     { view: [0.5, 0.1, 1] },
     'sax-baryton':   { view: [0.5, 0.15, 1] },
-    'clarinette-basse': { view: [0.45, 0.15, 1], rot: [0, 0, -18] },
+    'clarinette-basse': { view: [0.8, 0.15, 1], rot: [0, 0, -18] },
     'euphonium':     { view: [0.55, 0.2, 1] },
     'contrebasse':   { view: [0.45, 0.12, 1], rot: [0, 0, -14] },
     'piano':         { view: [0.6, 0.65, 1] },

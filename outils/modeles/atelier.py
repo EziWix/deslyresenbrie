@@ -21,6 +21,7 @@ TAU = math.tau
 #  Outils de maillage : tout est rangé par matière dans PIECES
 # =====================================================================
 PIECES = {}
+FINESSE = 1.0  # facettes des petites pièces tournées
 
 
 def V(*a):
@@ -111,7 +112,7 @@ def tour(mat, profil, o, axe, n=32, haut=None):
     """pièce tournée : profil [(rayon, hauteur)] le long de axe depuis o"""
     axe = unit(axe)
     u, w = base(axe, haut)
-    n = min(n, int(8 + 950 * max(q[0] for q in profil)))  # petites pièces : moins de facettes
+    n = min(n, int(8 + 950 * FINESSE * max(q[0] for q in profil)))  # petites pièces : moins de facettes
     an = np.arange(n) * TAU / n
     c = np.outer(np.cos(an), u) + np.outer(np.sin(an), w)
     anneaux(mat, [np.asarray(o) + axe * h + c * max(r, 1e-5) for r, h in profil])
@@ -164,13 +165,13 @@ def goutte(l, h, n=28):
     return [(l / 2 * math.sin(a) * (1 - 0.35 * math.cos(a)), h / 2 * math.cos(a)) for a in np.arange(n) * TAU / n]
 
 
-def lyre(g, k_trait=1.3):
+def lyre(g, k_trait=1.3, mat='gravure'):
     """lyre et rameaux de laurier gravés ; g(x, y) donne le point de la surface pour x, y en mm autour du centre du motif"""
     def trait(pts, l=0.42, n=6):
         pts = [V(a, b) for a, b in pts]
         q = lisse(pts, n) if len(pts) > 2 else [pts[0] + (pts[1] - pts[0]) * k / 6 for k in range(7)]
         m = len(q)
-        tube('gravure', [g(*p) for p in q], [k_trait * l / 1000 * (0.35 + 0.65 * math.sin(math.pi * min(1, max(0, (i + 0.6) / m)))) for i in range(m)], 4)
+        tube(mat, [g(*p) for p in q], [k_trait * l / 1000 * (0.35 + 0.65 * math.sin(math.pi * min(1, max(0, (i + 0.6) / m)))) for i in range(m)], 4)
     # lyre
     for k in (-1, 1):
         trait([(k * 1.5, -11), (k * 6.5, -8), (k * 7.6, -2), (k * 4.6, 4), (k * 5.2, 9), (k * 8.6, 11.2), (k * 9.4, 8.6), (k * 7.6, 7.9)], 0.62)
@@ -217,6 +218,10 @@ def matieres():
         'feutre': ((0.35, 0.02, 0.025), 0.0, 0.95),
         'liege': ((0.50, 0.31, 0.16), 0.0, 0.85),
         'roseau': ((0.74, 0.58, 0.30), 0.0, 0.55),
+        'grenadille': ((0.020, 0.013, 0.010), 0.0, 0.30),
+        'argent': ((0.52, 0.55, 0.60), 1.0, 0.24),
+        'trou': ((0.002, 0.002, 0.002), 0.0, 1.0),
+        'grave_gris': ((0.13, 0.14, 0.16), 0.6, 0.55),
         'gravure': (tuple(c * 0.22 for c in laiton), 0.6, 0.55),
     }
     out = {}
