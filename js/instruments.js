@@ -271,6 +271,38 @@ function renderGrid() {
     }));
 }
 
+/* ---------- Bouton « Écouter » ----------
+   audio/instruments/<id>.mp3 : le même air (l'Hymne à la joie) pour comparer les timbres, un rythme pour les percussions.
+   Assemblés à partir de vraies notes libres de droits (VSCO 2 CE et VCSL, CC0) ; voir outils/sons/.
+   Ajouter un son : déposer le .mp3 et inscrire l'instrument ici. */
+const SONS_VERSION = 1;
+const SONS = new Set(['trompette', 'trombone', 'cor', 'tuba', 'flute', 'clarinette', 'hautbois', 'sax-tenor',
+    'batterie', 'timbales', 'petites-percussions', 'xylophone', 'contrebasse', 'piano']);
+const son = new Audio();
+son.preload = 'none';
+let sonDe = null;
+
+function etatSon() {
+    const b = document.getElementById('btnSon');
+    if (!b) return;
+    const joue = sonDe === currentId && !son.paused;
+    b.classList.toggle('joue', joue);
+    b.innerHTML = joue ? '<i class="fas fa-stop"></i> Arrêter' : '<i class="fas fa-volume-high"></i> Écouter';
+    b.style.setProperty('--avance', joue && son.duration ? son.currentTime / son.duration : 0);
+}
+['play', 'pause', 'ended', 'timeupdate'].forEach(e => son.addEventListener(e, etatSon));
+son.addEventListener('error', () => {
+    const b = document.getElementById('btnSon');
+    if (b && sonDe === currentId) b.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Son indisponible';
+});
+
+function ecouter() {
+    if (sonDe === currentId && !son.paused) { son.pause(); return; }
+    sonDe = currentId;
+    son.src = `audio/instruments/${currentId}.mp3?v=${SONS_VERSION}`;
+    son.play().catch(() => { /* arrêté avant d'avoir démarré, ou fichier absent (géré par « error ») */ });
+}
+
 function renderInfo(inst) {
     const c = catOf(inst.cat);
     infoEl.innerHTML = `
@@ -281,7 +313,12 @@ function renderInfo(inst) {
             <div><dt><i class="fas fa-music"></i> Rôle dans l'orchestre</dt><dd>${inst.role}</dd></div>
             <div><dt><i class="fas fa-lightbulb"></i> Le saviez-vous ?</dt><dd>${inst.anecdote}</dd></div>
         </dl>
-        <a href="association#rejoindre" class="btn btn-dark">J'ai envie d'en jouer <i class="fas fa-arrow-right"></i></a>`;
+        <div class="instru-actions">
+            ${SONS.has(inst.id) ? '<button type="button" class="btn btn-primary btn-son" id="btnSon"></button>' : ''}
+            <a href="association#rejoindre" class="btn btn-dark">J'ai envie d'en jouer <i class="fas fa-arrow-right"></i></a>
+        </div>`;
+    document.getElementById('btnSon')?.addEventListener('click', ecouter);
+    etatSon();
 }
 
 function visibleList() {
@@ -306,6 +343,7 @@ function setAutoRotate(on) {
 async function show(id) {
     const inst = byId[id];
     if (!inst) return;
+    if (id !== currentId) son.pause();
     currentId = id;
     renderInfo(inst);
     gridEl.querySelectorAll('.instru-card').forEach(b => b.classList.toggle('active', b.dataset.id === id));
