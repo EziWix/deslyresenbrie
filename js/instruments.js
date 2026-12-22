@@ -12,7 +12,7 @@ import { build } from './instruments-models.js';
    Un fichier models/<id>.glb remplace le modèle codé de l'instrument.
    view : direction de la caméra au premier affichage
    rot  : rotation [x, y, z] en degrés appliquée au modèle (facultatif) */
-const MODELS_VERSION = 5;  // à incrémenter quand on remplace un .glb
+const MODELS_VERSION = 6;  // à incrémenter quand on remplace un .glb (et refaire sa vignette dans images/instruments/)
 const GLB = {
     'trompette':     { view: [0.3, 0.25, 1] },
     'trombone':      { view: [0.3, 0.25, 1] },
@@ -259,7 +259,7 @@ function renderGrid() {
             <div class="instru-cards">
                 ${INSTRUMENTS.filter(i => i.cat === c.id).map(i => `
                     <button class="instru-card" type="button" data-id="${i.id}">
-                        <span class="instru-thumb"><img data-thumb="${i.id}" alt=""></span>
+                        <span class="instru-thumb"><img data-thumb="${i.id}" src="images/instruments/${i.id}.webp?v=${MODELS_VERSION}" width="360" height="270" loading="lazy" alt=""></span>
                         <span class="instru-name">${i.nom}</span>
                     </button>`).join('')}
             </div>
@@ -389,32 +389,47 @@ function initViewer() {
     return true;
 }
 
-// Vignettes des cartes : chaque instrument est rendu une fois en image
+// Vignettes des cartes : images toutes faites (images/instruments/<id>.webp), pour ne pas charger tous les
+// modèles 3D d'un coup. S'il en manque une, elle est dessinée ici à partir du modèle.
+const sansVignette = new Set();
+let vignettesEnCours = false;
+function surveillerVignettes() {
+    gridEl.querySelectorAll('[data-thumb]').forEach(img => {
+        const absente = () => { sansVignette.add(img.dataset.thumb); if (renderer) makeThumbs(); };
+        if (img.complete && !img.naturalWidth && img.currentSrc) absente();
+        else img.addEventListener('error', absente, { once: true });
+    });
+}
+
 async function makeThumbs() {
+    if (vignettesEnCours) return;
+    vignettesEnCours = true;
     const W = 360, H = 270;
     const tr = makeRenderer({ preserveDrawingBuffer: true });
     tr.setPixelRatio(1);
     tr.setSize(W, H, false);
     const ts = makeScene(tr);
     const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 100);
-    for (const inst of INSTRUMENTS) {
+    for (const id of sansVignette) {  // un Set accepte les ajouts en cours de route
         await new Promise(r => setTimeout(r, 16));
-        const p = await prepare(inst.id);
+        const p = await prepare(id);
         ts.add(p.root);
         cam.position.copy(p.view.clone().normalize().multiplyScalar(fitDistance(cam, p.radius) * 0.92));
         cam.lookAt(0, 0, 0);
         tr.render(ts, cam);
-        const img = gridEl.querySelector(`[data-thumb="${inst.id}"]`);
+        const img = gridEl.querySelector(`[data-thumb="${id}"]`);
         if (img) img.src = tr.domElement.toDataURL('image/png');
         ts.remove(p.root);
         dispose(p);
+        sansVignette.delete(id);
     }
     tr.dispose();
+    vignettesEnCours = false;
 }
 
 /* ---------- Démarrage ---------- */
 renderGrid();
 tabsEl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.cat)));
-const ok = initViewer();
+initViewer();
 show(byId[location.hash.slice(1)] ? location.hash.slice(1) : 'trompette');
-if (ok) makeThumbs();
+surveillerVignettes();

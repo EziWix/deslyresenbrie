@@ -463,8 +463,8 @@ if (missing.length) throw new Error('Matières introuvables : ' + missing.join('
 
 const ALL = {
     'clarinette-basse': clarinetteBasse,
-    // sax-tenor : modélisé à part dans saxophones.py (Blender)
-    'sax-baryton': () => saxophone('baryton'),
+    // sax-tenor et saxophone (alto) : modélisés à part dans saxophones.py (Blender)
+    // sax-baryton : idem
     'euphonium': euphonium,
     'contrebasse': contrebasse,
     'piano': piano,

@@ -1,6 +1,9 @@
-"""Saxophone ténor modélisé par code avec Blender (bpy), exporté en .glb pour le site.
+"""Saxophones alto, ténor et baryton modélisés par code avec Blender (bpy), exportés en .glb pour le site.
 
-    python saxophones.py [sortie.glb]        (sans argument : ../../models/sax-tenor.glb)
+    python saxophones.py alto|tenor|baryton [sortie.glb]        (sans sortie : ../../models/…)
+
+Les trois partagent le corps et la mécanique ; changent le bocal, la longueur du pavillon, la taille des
+touches et, pour le baryton, la boucle du haut et la clé de la grave. Le site met tous les instruments à la même taille.
 
 Repère : mètres, Y vers le haut, pavillon vers +X, bec vers -X, main droite du musicien vers +Z.
 Un « azimut » est l'angle autour du corps : 0° = côté pavillon, 90° = main droite, 180° = côté musicien.
@@ -17,7 +20,10 @@ import numpy as np
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 MODELES = os.path.join(ICI, '..', '..', 'models')
-SORTIE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(MODELES, 'sax-tenor.glb')
+TYPE = sys.argv[1] if len(sys.argv) > 1 else 'tenor'
+FICHIER = {'alto': 'saxophone.glb', 'tenor': 'sax-tenor.glb', 'baryton': 'sax-baryton.glb'}[TYPE]
+SORTIE = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(MODELES, FICHIER)
+DOIGT = {'alto': 1.16, 'tenor': 1.0, 'baryton': 0.84}[TYPE]  # taille des touches : les doigts, eux, ne changent pas
 TAU = math.tau
 
 # =====================================================================
@@ -174,9 +180,10 @@ Y_HAUT, Y_CUL, R_COURBE = 0.66, 0.105, 0.066
 A_FIN = math.radians(356)          # la branche du pavillon s'écarte légèrement
 L_CORPS = Y_HAUT - Y_CUL
 L_CUL = R_COURBE * (A_FIN - math.pi)
-L_PAV = 0.315
+L_PAV = {'alto': 0.300, 'tenor': 0.315, 'baryton': 0.385}[TYPE]
 L_TOT = L_CORPS + L_CUL + L_PAV
 C_CUL = V(R_COURBE, Y_CUL, 0)
+O_BOCAL = V(0.048, Y_HAUT + 0.176, 0.040) if TYPE == 'baryton' else V(0, Y_HAUT, 0)  # où s'emboîte le bocal
 
 
 def axe_corps(s):
@@ -261,24 +268,67 @@ def corps():
 
     # réceptacle du bocal, avec sa vis
     tour('cles', [(0.0138, -0.016), (0.0158, -0.0145), (0.0158, -0.004), (0.0172, -0.002), (0.0172, 0.003), (0.0160, 0.005), (0.0160, 0.022), (0.0172, 0.0235),
-                  (0.0172, 0.0265), (0.0150, 0.028), (0.0125, 0.028)], V(0, Y_HAUT, 0), V(0, 1, 0), 48)
+                  (0.0172, 0.0265), (0.0150, 0.028), (0.0125, 0.028)], O_BOCAL, V(0, 1, 0), 48)
     for z in (-0.0032, 0.0032):
-        plaque('cles', rectangle(0.011, 0.014, 0.003), V(-0.0205, Y_HAUT + 0.013, z - 0.0011), V(0, 0, 1), V(0, 1, 0), 0.0022)
-    cylindre('cles', V(-0.0225, Y_HAUT + 0.013, -0.009), V(-0.0225, Y_HAUT + 0.013, 0.010), 0.0019)
-    plaque('cles', goutte(0.010, 0.016), V(-0.0225, Y_HAUT + 0.013, 0.010), V(0, 0, 1), V(-0.3, 1, 0), 0.0018)
+        plaque('cles', rectangle(0.011, 0.014, 0.003), O_BOCAL + V(-0.0205, 0.013, z - 0.0011), V(0, 0, 1), V(0, 1, 0), 0.0022)
+    cylindre('cles', O_BOCAL + V(-0.0225, 0.013, -0.009), O_BOCAL + V(-0.0225, 0.013, 0.010), 0.0019)
+    plaque('cles', goutte(0.010, 0.016), O_BOCAL + V(-0.0225, 0.013, 0.010), V(0, 0, 1), V(-0.3, 1, 0), 0.0018)
+
+
+def boucle_baryton():
+    """le tube repart vers le haut, fait un tour au-dessus du corps et remonte vers le bocal"""
+    y = Y_HAUT
+    X, haut, bas = 0.092, y + 0.090, y + 0.060
+    R, r = X / 2, 0.022
+    pts = [V(0, y - 0.010, 0), V(0, y + 0.02, 0), V(0, y + 0.055, 0)]
+    pts += [V(R - R * math.cos(a), haut + R * math.sin(a), 0) for a in np.linspace(0, math.pi, 15)]
+    pts += [V(X, bas + 0.012, 0)]
+    pts += [V(X - r + r * math.cos(a), bas - r * math.sin(a), 0.040 * (1 - math.cos(a)) / 2) for a in np.linspace(0.12, math.pi, 12)]
+    pts += [V(X - 2 * r, y + q, 0.040) for q in (0.085, 0.12, 0.165)]
+    c = lisse(pts, 4)
+    m = len(c)
+    tube('laiton', c, np.linspace(0.0140, 0.0126, m), 36)
+    tour('cles', [(0.0138, -0.014), (0.0158, -0.0125), (0.0158, 0.010), (0.0172, 0.0115), (0.0172, 0.0145), (0.0140, 0.016)], V(0, y, 0), V(0, 1, 0), 44)
+
+    def bague(q):
+        i = min(range(1, m - 1), key=lambda k: np.linalg.norm(c[k] - q))
+        T = unit(c[i + 1] - c[i - 1])
+        tour('cles', [(0.0130, -0.0055), (0.0152, -0.0048), (0.0152, 0.0048), (0.0130, 0.0055)], c[i], T, 40)
+        for d in (-0.0050, 0.0050):
+            tore('cles', c[i] + T * d, T, 0.0152, 0.0010, 40, 8)
+        return c[i]
+    for q in (V(0, haut - 0.004, 0), V(X, haut - 0.004, 0), V(X, bas + 0.008, 0), V(X - 2 * r, bas + 0.012, 0.040)):
+        bague(q)
+    # entretoises entre les branches
+    for p, q in ((V(0, y + 0.068, 0), V(X, y + 0.080, 0)), (V(X, y + 0.092, 0), V(X - 2 * r, y + 0.092, 0.040))):
+        d = unit(q - p)
+        cylindre('cles', p + d * 0.013, q - d * 0.013, 0.0021)
+        for o, e in ((p, d), (q, -d)):
+            tour('cles', [(0.0068, 0.0112), (0.0068, 0.0142), (0.0030, 0.0170)], o, e, 20)
+    # clé d'eau au creux de la boucle
+    o = V(X - r, bas - r, 0.020)
+    tour('cles', [(0.0040, 0.010), (0.0040, 0.0165)], o, V(0, -1, 0), 16)
+    tour('liege', [(0.0042, 0.0165), (0.0042, 0.0182)], o, V(0, -1, 0), 16)
+    tour('cles', [(0.0050, 0.0182), (0.0050, 0.0198), (0.0020, 0.0206)], o, V(0, -1, 0), 18)
+    tube('cles', lisse([o + V(0, -0.0198, 0), o + V(0.013, -0.0185, 0), o + V(0.027, -0.006, 0), o + V(0.034, 0.012, 0)], 5), 1, 10, haut=V(0, 0, 1), plat=(0.0020, 0.0044))
+    boulier(o + V(0.0165, -0.0155, 0), unit(V(0.6, -1, 0)), 0.0060)
 
 
 # =====================================================================
 #  Bocal, clé d'octave, bec
 # =====================================================================
 def bocal():
-    h = Y_HAUT + 0.026
-    pts = lisse([V(0, h, 0), V(0, h + 0.026, 0), V(-0.008, h + 0.055, 0), V(-0.030, h + 0.078, 0), V(-0.062, h + 0.088, 0),
-                 V(-0.096, h + 0.086, 0), V(-0.130, h + 0.078, 0), V(-0.166, h + 0.071, 0)], 12)
+    formes = {
+        'tenor': [(0, 0), (0, 0.026), (-0.008, 0.055), (-0.030, 0.078), (-0.062, 0.088), (-0.096, 0.086), (-0.130, 0.078), (-0.166, 0.071)],
+        'alto': [(0, 0), (0, 0.022), (-0.006, 0.046), (-0.024, 0.066), (-0.052, 0.072), (-0.082, 0.066), (-0.110, 0.055), (-0.138, 0.043)],
+        'baryton': [(0, 0), (0, 0.016), (-0.007, 0.033), (-0.024, 0.046), (-0.050, 0.051), (-0.080, 0.049), (-0.112, 0.043), (-0.146, 0.037)],
+    }
+    o = O_BOCAL + V(0, 0.026, 0)
+    pts = lisse([o + V(x, y, 0) for x, y in formes[TYPE]], 12)
     m = len(pts)
     ray = np.linspace(0.0126, 0.0068, m)
     tube('laiton', pts, ray, 40, haut=V(0, 0, 1))
-    tour('cles', [(0.0126, 0), (0.0146, 0.0008), (0.0146, 0.006), (0.0126, 0.0075)], V(0, h + 0.001, 0), V(0, 1, 0), 40)
+    tour('cles', [(0.0126, 0), (0.0146, 0.0008), (0.0146, 0.006), (0.0126, 0.0075)], o + V(0, 0.001, 0), V(0, 1, 0), 40)
     # nervure sous le bocal
     nerv = []
     for i in range(int(m * 0.16), int(m * 0.62)):
@@ -299,12 +349,12 @@ def bocal():
     tige = [dessus(t, 0.0088)[0] for t in np.linspace(0.60, 0.40, 8)]
     tube('cles', tige, 1, 10, haut=dessus(0.5, 0)[1], plat=(0.0042, 0.0022))
     # l'arceau : deux branches qui descendent de chaque côté du bocal jusqu'à l'anneau
-    ya = h + 0.012
+    ya = 0.012
     for z in (-1, 1):
-        br = [tige[-1], dessus(0.34, 0.0070, z * 0.008)[0], dessus(0.27, 0.0030, z * 0.0155)[0], dessus(0.17, -0.004, z * 0.0185)[0], V(0.004, ya + 0.006, z * 0.0190), V(0.002, ya, z * 0.0190)]
+        br = [tige[-1], dessus(0.34, 0.0070, z * 0.008)[0], dessus(0.27, 0.0030, z * 0.0155)[0], dessus(0.17, -0.004, z * 0.0185)[0], o + V(0.004, ya + 0.006, z * 0.0190), o + V(0.002, ya, z * 0.0190)]
         tube('cles', lisse(br, 7), 0.0016, 10)
         tour('cles', [(0.0030, 0), (0.0030, 0.0035), (0.001, 0.0042)], dessus(0.27, -0.0035, z * 0.0125)[0], V(0, 0, z), 14)
-    tore('cles', V(0, ya, 0), V(0, 1, 0), 0.0190, 0.0017, 56, 10)
+    tore('cles', o + V(0, ya, 0), V(0, 1, 0), 0.0190, 0.0017, 56, 10)
     # liège
     fin = pts[-1]
     T = unit(pts[-1] - pts[-3])
@@ -448,6 +498,7 @@ def tringle(s0, s1, az, d, manchons=(), poteaux=None, r=0.0017):
 
 
 def nacre(o, n, r):
+    r *= DOIGT
     tour('cles', [(r * 0.55, 0), (r * 0.62, 0.0008), (r + 0.0011, 0.0016), (r + 0.0013, 0.0030), (r + 0.0002, 0.0034), (r - 0.0001, 0.0020)], o, n, 32)
     tour('nacre', [(r, 0.0020), (r, 0.0034), (r * 0.93, 0.0038), (r * 0.6, 0.0031), (0.0002, 0.0027)], o, n, 32)
 
@@ -520,7 +571,7 @@ def cles_laterales():
         t = tringle(sy(y_trou + 0.012), sy(y_touche - 0.016), az_t, d, poteaux=[sy(y_trou + 0.012), sy((y_trou + y_touche) / 2), sy(y_touche - 0.016)])
         bras(t(sy(y_trou)), som, n, r, 0.0042)
         p, n = surface(sy(y_touche), 126, 0.0165)
-        plaque('cles', rectangle(0.0105, 0.0265, 0.0042), p, n, V(0, 1, 0), 0.0024, creux=0.0005)
+        plaque('cles', rectangle(0.0105 * DOIGT, 0.0265, 0.0042), p, n, V(0, 1, 0), 0.0024, creux=0.0005)
         tube('cles', lisse([t(sy(y_touche)), surface(sy(y_touche), 136, 0.0150)[0], p + n * 0.0008], 6), 1, 10, haut=n, plat=(0.0060, 0.0022))
 
 
@@ -532,7 +583,7 @@ def paume():
         t = tringle(sy(y_trou + 0.010), sy(y_trou - 0.010), azr, 0.0085)
         bras(t(sy(y_trou)), som, n, r, 0.0042)
         p, n = surface(sy(y_t), az_t, 0.0150)
-        plaque('cles', goutte(0.0125, 0.027), p, n, V(0, 1, 0), 0.0036, 0.0012)
+        plaque('cles', goutte(0.0125 * DOIGT, 0.027 * DOIGT), p, n, V(0, 1, 0), 0.0036, 0.0012)
         tube('cles', lisse([t(sy(y_trou)), (t(sy(y_trou)) + p) / 2 + n * 0.004, p + n * 0.001], 6), 1, 10, haut=n, plat=(0.0055, 0.0026))
 
 
@@ -568,20 +619,24 @@ def bas_droite():
 
 def cles_pavillon():
     """si et si bémol graves (côté main droite), do dièse (côté main gauche), et la table du petit doigt gauche"""
+    def sp(t):
+        return L_CORPS + L_CUL + t * 0.315
     azr = 158
     axes = []
-    for t0, r, az in ((0.175, 0.0245, 92), (0.455, 0.0262, 92)):
-        s = spav(t0)
+    bari = TYPE == 'baryton'
+    for t0, r, az in ((0.175, 0.0245, 92), (0.455, 0.0262, 92)) + (((0.750, 0.0275, 92),) if bari else ()):
+        s = sp(t0)
         som, n = plateau(s, az, r)
         garde(s, az, r, som, n, (0, 122, 238))
         axes.append((s, som, n, r))
-    t = tringle(spav(0.06), spav(0.60), azr, 0.0105, [(spav(0.075), spav(0.31)), (spav(0.325), spav(0.585))], [spav(0.06), spav(0.317), spav(0.60)], 0.0020)
+    t = tringle(sp(0.06), sp(0.88 if bari else 0.60), azr, 0.0105, [(sp(0.075), sp(0.31)), (sp(0.325), sp(0.585))] + ([(sp(0.615), sp(0.865))] if bari else []),
+                [sp(0.06), sp(0.317), sp(0.60)] + ([sp(0.88)] if bari else []), 0.0020)
     for s, som, n, r in axes:
         bras(t(s), som, n, r, 0.0070)
-    s = spav(0.10)
+    s = sp(0.10)
     som, n = plateau(s, -92, 0.0235)
     garde(s, -92, 0.0235, som, n, (60, 180, 300))
-    t2 = tringle(spav(-0.02), spav(0.42), -156, 0.0100)
+    t2 = tringle(sp(-0.02), sp(0.42), -156, 0.0100)
     bras(t2(s), som, n, 0.0235, 0.0070)
     # table du petit doigt gauche : sol#, do#, si, si b
     c, n = surface(sy(0.384), -84, 0.0190)
@@ -594,7 +649,7 @@ def cles_pavillon():
     for y in (0.400, 0.384, 0.367):
         tube('cles', lisse([t3(sy(y)), surface(sy(y), -108, 0.0165)[0], surface(sy(y), -92, 0.0195)[0]], 6), 1, 10, haut=n, plat=(0.0060, 0.0024))
     # renvois vers le pavillon
-    for y, cible in ((0.358, t2(spav(0.40))), (0.352, t2(spav(0.30)))):
+    for y, cible in ((0.358, t2(sp(0.40))), (0.352, t2(sp(0.30)))):
         a = surface(sy(y), -60, 0.0105)[0]
         tube('cles', lisse([t3(sy(y + 0.004)), a, (a + cible) / 2 + V(0, 0, -0.004), cible], 7), 0.0020, 10)
 
@@ -631,7 +686,8 @@ def attaches():
     t = tringle(sy(0.640), sy(0.560), -152, 0.0085)
     tube('cles', lisse([p + n * 0.0012, surface(sy(0.565), -165, 0.0110)[0], t(sy(0.566))], 6), 1, 10, haut=n, plat=(0.0055, 0.0024))
     q = t(sy(0.636))
-    tube('cles', lisse([q, q + V(-0.003, 0.018, -0.002), V(-0.0125, Y_HAUT + 0.030, -0.0165), V(-0.0125, Y_HAUT + 0.041, -0.0165)], 7), 0.0015, 10)
+    suite = [V(-0.030, Y_HAUT + 0.060, 0.000), V(-0.016, Y_HAUT + 0.150, 0.022)] if TYPE == 'baryton' else []
+    tube('cles', lisse([q, q + V(-0.003, 0.018, -0.002)] + suite + [O_BOCAL + V(-0.0125, 0.030, -0.0165), O_BOCAL + V(-0.0125, 0.041, -0.0165)], 7), 0.0015, 10)
 
 
 def gravure():
@@ -639,9 +695,9 @@ def gravure():
     def g(x, y):
         """x, y en mm sur la surface du pavillon, autour du centre du motif"""
         x, y = x * 1.45, y * 1.45
-        s = spav(0.70) + y / 1000
+        s = spav(0.79 if TYPE == 'baryton' else 0.70) + y / 1000
         R = axe_corps(s)[2]
-        return surface(s, 40 - math.degrees(x / 1000 / R), 0.00002)[0]
+        return surface(s, (30 if TYPE == 'baryton' else 40) - math.degrees(x / 1000 / R), 0.00002)[0]
 
     def trait(pts, l=0.42, n=6):
         pts = [V(a, b) for a, b in pts]
@@ -811,6 +867,8 @@ def exporte(sortie):
 
 if __name__ == '__main__':
     corps()
+    if TYPE == 'baryton':
+        boucle_baryton()
     bocal()
     pile()
     cles_laterales()
