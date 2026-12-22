@@ -1587,3 +1587,19 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .livre-modo-boutons .livre-suppr[data-confirm="1"] { background: var(--red); color: #fff; }
 .livre-vide { color: var(--muted); margin: 0; }
 .livre-panneau .ag-passees { display: grid; gap: 10px; }
+
+/* Galerie : albums et crédit photo */
+.gal-album-bloc { display: grid; gap: 10px; margin-bottom: 34px; }
+.gal-album-titre { margin: 6px 0 0; font-family: var(--font-title); font-weight: 400; font-size: 1.35rem; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.gal-album-titre small { font-family: var(--font-body); font-size: .82rem; font-weight: 600; color: var(--muted); }
+.gal-album-credit { margin: -4px 0 4px; color: var(--muted); font-size: .9rem; }
+.gal-album-credit i { color: var(--red); margin-right: 4px; }
+.gal-album-credit a { color: var(--red-sh); font-weight: 600; }
+.gal-credit { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(14, 5, 7, .55); color: rgba(255, 255, 255, .92); font-size: .7rem; font-weight: 600; pointer-events: none; }
+.gal-item.a-legende .gal-credit { bottom: auto; top: 6px; }
+.lb-legende a { color: #ff9aa0; }
+.gal-ajout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin-bottom: 12px; padding: 12px 14px; border: 2px dashed var(--line); border-radius: 14px; background: var(--white); }
+.gal-ajout label { display: grid; gap: 4px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.gal-ajout input { font: inherit; font-size: .92rem; font-weight: 400; color: var(--text); padding: 8px 10px; border: 2px solid var(--line); border-radius: 9px; background: var(--cream); min-width: 0; }
+.gal-ajout small { grid-column: 1 / -1; color: var(--muted); }
+@media (max-width: 700px) { .gal-ajout { grid-template-columns: 1fr; } }

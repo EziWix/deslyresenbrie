@@ -129,6 +129,17 @@ window.DLBGalerie = (() => {
         r.readAsDataURL(blob);
     });
 
+    // album / photographe à appliquer aux photos qu'on dépose (champs du mode éditeur, gardés pour la session)
+    const ajout = { album: '', credit: '', creditLien: '' };
+    try { Object.assign(ajout, JSON.parse(sessionStorage.getItem('gal-ajout') || '{}')); } catch { /* rien */ }
+    function infosAjout() {
+        const o = {};
+        if (ajout.album) o.album = ajout.album;
+        if (ajout.credit) o.credit = ajout.credit;
+        if (ajout.credit && /^https?:\/\//i.test(ajout.creditLien)) o.creditLien = ajout.creditLien;
+        return o;
+    }
+
     async function ajouter(cas, fichiers) {
         const images = [...fichiers].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
         if (!images.length) { status('err', 'Aucune image dans ce que vous avez déposé (JPG, PNG, WebP…).'); return; }
@@ -141,7 +152,7 @@ window.DLBGalerie = (() => {
                 const path = `${DOSSIER}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
                 ajouts.push({ path, b64: await blobB64(blob) });
                 apercus.set(path, URL.createObjectURL(blob));
-                nouvelles.push({ src: path, cat: cas, legende: '', w, h });
+                nouvelles.push({ src: path, cat: cas, legende: '', w, h, ...infosAjout() });
             } catch (e) {
                 console.warn('Photo illisible', f.name, e);
                 ratees++;
@@ -184,6 +195,7 @@ window.DLBGalerie = (() => {
             <figure class="gallery-item gal-item${p.legende ? ' a-legende' : ''}" data-i="${i}"${write ? ' draggable="true"' : ''}>
                 <img src="${esc(src(p))}" alt="${esc(p.legende || 'Photo ' + p.cat)}" loading="lazy"${p.w ? ` width="${p.w}" height="${p.h}"` : ''}>
                 ${p.legende ? `<figcaption>${esc(p.legende)}</figcaption>` : ''}
+                ${p.credit ? `<span class="gal-credit">© ${esc(p.credit)}</span>` : ''}
                 ${write ? `<div class="gal-actions">
                     <select data-act="cat" aria-label="Changer de case">${CASES.map(c => `<option${c.nom === p.cat ? ' selected' : ''}>${esc(c.nom)}</option>`).join('')}</select>
                     <button type="button" data-act="legende" title="Légende"><i class="fas fa-pen"></i></button>
@@ -210,7 +222,7 @@ window.DLBGalerie = (() => {
             const liste = data.photos.filter(p => p.cat === c.nom);
             const couv = liste[0];
             return `
-            <button type="button" class="gal-album${couv ? ' a-photo' : ''}" data-cat="${esc(c.nom)}"${couv ? ` style="--couv: url('${esc(src(couv))}')"` : ''}>
+            <button type="button" class="gal-album${couv ? ' a-photo' : ''}" data-cat="${esc(c.nom)}"${couv ? ` style="--couv: url('${esc(new URL(src(couv), document.baseURI).href)}')"` : ''}>
                 <span class="gal-album-contenu">
                     <i class="fas ${c.icone}"></i>
                     <strong>${esc(c.nom)}</strong>
@@ -218,6 +230,25 @@ window.DLBGalerie = (() => {
                 </span>
             </button>`;
         }).join('')}</div>`;
+    }
+
+    // albums d'une case, dans l'ordre où ils apparaissent ; les photos sans album d'abord
+    function albumsDe(liste) {
+        const ordre = [], par = new Map();
+        liste.forEach(p => {
+            const nom = p.album || '';
+            if (!par.has(nom)) { par.set(nom, []); ordre.push(nom); }
+            par.get(nom).push(p);
+        });
+        ordre.sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0));
+        return ordre.map(nom => ({ nom, photos: par.get(nom) }));
+    }
+    const lienCredit = p => p.creditLien
+        ? `<a href="${esc(p.creditLien)}" target="_blank" rel="noopener">${esc(p.credit)}</a>` : esc(p.credit);
+    function creditCommun(photos) {
+        const c = photos[0] && photos[0].credit;
+        if (!c || !photos.every(p => p.credit === c)) return '';
+        return `<p class="gal-album-credit"><i class="fas fa-camera"></i> Photos : ${lienCredit(photos[0])}</p>`;
     }
 
     function rendu() {
@@ -233,8 +264,19 @@ window.DLBGalerie = (() => {
                     <span><strong>Glissez des photos ici</strong> ou <u>choisissez-les</u> · elles iront dans « ${esc(c.nom)} »</span>
                     <input type="file" accept="image/*" multiple hidden>
                 </label>` : ''}
-                <div class="gallery gal-grille" data-cat="${esc(c.nom)}">${liste.map(photoHTML).join('') ||
-                    `<div class="gallery-placeholder gal-vide"><div><i class="fas fa-camera"></i>${write ? 'Aucune photo : glissez-en ici' : 'Les photos arrivent bientôt'}</div></div>`}</div>
+                ${write ? `<div class="gal-ajout">
+                    <label>Album (titre)<input type="text" data-ajout="album" value="${esc(ajout.album)}" placeholder="ex. Trélou-sur-Marne – 19/12/2026"></label>
+                    <label>Photographe<input type="text" data-ajout="credit" value="${esc(ajout.credit)}" placeholder="Nom affiché « © … »"></label>
+                    <label>Site du photographe<input type="url" data-ajout="creditLien" value="${esc(ajout.creditLien)}" placeholder="https://… (facultatif)"></label>
+                    <small>Ces infos s'appliquent aux photos que vous déposez ensuite.</small>
+                </div>` : ''}
+                ${albumsDe(liste).map(a => `
+                <div class="gal-album-bloc">
+                    ${a.nom ? `<h3 class="gal-album-titre">${esc(a.nom)} <small>${plural(a.photos.length, 'photo')}</small></h3>` : ''}
+                    ${creditCommun(a.photos)}
+                    <div class="gallery gal-grille" data-cat="${esc(c.nom)}" data-album="${esc(a.nom)}">${a.photos.map(photoHTML).join('')}</div>
+                </div>`).join('') ||
+                    `<div class="gallery gal-grille" data-cat="${esc(c.nom)}" data-album=""><div class="gallery-placeholder gal-vide"><div><i class="fas fa-camera"></i>${write ? 'Aucune photo : glissez-en ici' : 'Les photos arrivent bientôt'}</div></div></div>`}
             </section>`;
         }).join('');
         brancher();
@@ -251,7 +293,7 @@ window.DLBGalerie = (() => {
         img.alt = p.legende || '';
         let cap = lb.querySelector('.lb-legende');
         if (!cap) { cap = document.createElement('p'); cap.className = 'lb-legende'; lb.appendChild(cap); }
-        cap.textContent = [p.cat, p.legende].filter(Boolean).join(' · ');
+        cap.innerHTML = [esc(p.album || p.cat), esc(p.legende), p.credit ? '© ' + lienCredit(p) : ''].filter(Boolean).join(' · ');
     }
     if (lb) {
         const fermer = () => lb.classList.remove('open');
@@ -285,6 +327,11 @@ window.DLBGalerie = (() => {
             });
         });
         box.querySelector('.gal-retour')?.addEventListener('click', () => ouvrir(null));
+
+        box.querySelectorAll('[data-ajout]').forEach(champ => champ.addEventListener('input', () => {
+            ajout[champ.dataset.ajout] = champ.value.replace(/\s+/g, ' ').trim();
+            try { sessionStorage.setItem('gal-ajout', JSON.stringify(ajout)); } catch { /* rien */ }
+        }));
 
         ordre = data.photos.filter(p => p.cat === vue);
         box.querySelectorAll('.gal-item').forEach(fig => fig.addEventListener('click', e => {
@@ -353,13 +400,18 @@ window.DLBGalerie = (() => {
                 const nouvel = [];
                 box.querySelectorAll('.gal-grille').forEach(g => g.querySelectorAll('.gal-item').forEach(f => {
                     const p = data.photos[+f.dataset.i];
-                    nouvel.push({ p, cat: g.dataset.cat });
+                    nouvel.push({ p, cat: g.dataset.cat, album: g.dataset.album || '' });
                 }));
-                const avant = data.photos.map(p => p.src + '>' + p.cat).join('|');
-                const apres = nouvel.map(x => x.p.src + '>' + x.cat).join('|');
+                const avant = data.photos.filter(p => p.cat === vue).map(p => p.src + '>' + p.cat + '>' + (p.album || '')).join('|');
+                const apres = nouvel.map(x => x.p.src + '>' + x.cat + '>' + x.album).join('|');
                 if (avant === apres) return;
                 modifier('Galerie : photos réorganisées', () => {
-                    data.photos = nouvel.map(x => Object.assign(x.p, { cat: x.cat }));
+                    const autres = data.photos.filter(p => p.cat !== vue);
+                    data.photos = autres.concat(nouvel.map(x => {
+                        const p = Object.assign(x.p, { cat: x.cat });
+                        if (x.album) p.album = x.album; else delete p.album;
+                        return p;
+                    }));
                 }, [], 'Nouvel ordre enregistré.');
             });
             fig.addEventListener('dragover', e => {
