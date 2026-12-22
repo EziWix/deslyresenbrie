@@ -25,6 +25,9 @@
  * clé d'écriture des éditeurs, seule son empreinte est ici : MODERATION_SHA256), ou bien
  * écrire « refusé » dans sa colonne Statut, ou supprimer sa ligne dans la feuille.
  *
+ * LE GRAND CONCERT (jeu de rythme, même script) : l'onglet « Scores Concert » reçoit les scores.
+ * Un classement par morceau, plus un total (meilleur score de chaque morceau, additionnés).
+ *
  * CONTACT (même script) : le formulaire de la page Contact envoie un mail à CONTACT_MAIL
  * (« Répondre » écrit directement à la personne). Rien n'est gardé dans la feuille.
  * Expéditeur : une adresse ajoutée dans Gmail (Paramètres > Comptes > Envoyer des e-mails en
@@ -98,6 +101,108 @@ function classement_() {
   const liste = Object.keys(meilleurs).map(k => meilleurs[k]).sort((a, b) => b.score - a.score);
   cache.put('top', JSON.stringify(liste), 60);
   return liste;
+}
+
+/* ---------- Le Grand Concert (jeu de rythme) ---------- */
+const ONGLET_CONCERT = 'Scores Concert';
+const NIVEAUX_CONCERT = ['Facile', 'Normal', 'Difficile'];
+// nombre de notes de chaque morceau [facile, normal, difficile] : affiché par outils/rythme/creer-morceaux.py
+const NOTES_CONCERT = {
+  'le-roi-lion': [61, 132, 257],
+  'france-gall': [86, 167, 284],
+  'the-witch-and-the-saint': [54, 109, 221],
+  'forrest-gump': [74, 150, 287],
+  'james-bond': [85, 170, 294],
+  'avatar': [98, 174, 307],
+  'dans-les-yeux-demilie': [93, 201, 280],
+  'a-klezmer-karnival': [70, 184, 318],
+};
+
+function feuilleConcert_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(ID_FEUILLE);
+  let sh = ss.getSheetByName(ONGLET_CONCERT);
+  if (!sh) {
+    sh = ss.insertSheet(ONGLET_CONCERT);
+    sh.appendRow(['Date', 'Pseudo', 'Score', 'Morceau', 'Niveau', 'Parfait', 'Super', 'Bien', 'Raté']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** { total: [...], '<morceau>': [...] } : meilleur score de chaque pseudo, du plus haut au plus bas. */
+function classementsConcert_() {
+  const sh = feuilleConcert_();
+  const n = sh.getLastRow() - 1;
+  const parMorceau = {}, noms = {};
+  Object.keys(NOTES_CONCERT).forEach(id => { parMorceau[id] = {}; });
+  if (n > 0) {
+    sh.getRange(2, 1, n, 4).getValues().forEach(r => {
+      const pseudo = String(r[1]).trim(), score = Number(r[2]) || 0, m = parMorceau[String(r[3])];
+      if (!pseudo || !m) return;
+      const cle = normalise_(pseudo);
+      noms[cle] = pseudo;
+      m[cle] = Math.max(m[cle] || 0, score);
+    });
+  }
+  const total = {}, listes = {};
+  const range_ = o => Object.keys(o).map(k => ({ pseudo: noms[k], score: o[k] })).sort((a, b) => b.score - a.score);
+  Object.keys(parMorceau).forEach(id => {
+    Object.keys(parMorceau[id]).forEach(k => { total[k] = (total[k] || 0) + parMorceau[id][k]; });
+    listes[id] = range_(parMorceau[id]);
+  });
+  listes.total = range_(total);
+  return listes;
+}
+
+/** Ce que le site affiche : les premiers de chaque classement. */
+function topsConcert_(listes) {
+  const cache = CacheService.getScriptCache();
+  if (!listes) {
+    const enCache = cache.get('concert');
+    if (enCache) return JSON.parse(enCache);
+    listes = classementsConcert_();
+  }
+  const tops = {};
+  Object.keys(listes).forEach(id => { tops[id] = { top: listes[id].slice(0, TOP), joueurs: listes[id].length }; });
+  cache.put('concert', JSON.stringify(tops), 60);
+  return tops;
+}
+
+/** Score maximum possible avec n notes : 100 points par note, ×2 dès la 10e d'affilée, ×3 la 20e, ×4 la 30e. */
+function maxConcert_(n) {
+  let s = 0;
+  for (let i = 1; i <= n; i++) s += 100 * Math.min(4, 1 + Math.floor(i / 10));
+  return s;
+}
+
+function concert_(d) {
+  const pseudo = String(d.pseudo || '').trim().replace(/\s+/g, ' ');
+  if (!pseudoValide_(pseudo)) return json_({ ok: false, erreur: 'Pseudo refusé (2 à 16 lettres ou chiffres, et poli !).' });
+  const morceau = String(d.morceau), niveau = Number(d.niveau), score = Number(d.score);
+  const compte = Array.isArray(d.compte) ? d.compte.map(Number) : [];
+  const connu = Object.prototype.hasOwnProperty.call(NOTES_CONCERT, morceau) && [0, 1, 2].indexOf(niveau) !== -1;
+  const entiers = compte.length === 4 && compte.concat(score).every(v => Number.isInteger(v) && v >= 0);
+  if (!connu || !entiers) return json_({ ok: false, erreur: 'Score invalide.' });
+  // garde-fous contre les scores inventés : le détail doit correspondre au morceau et au score
+  const n = NOTES_CONCERT[morceau][niveau];
+  const base = compte[0] * 100 + compte[1] * 70 + compte[2] * 40;
+  const plausible = compte[0] + compte[1] + compte[2] + compte[3] === n
+    && score > 0 && score >= base && score <= base * 4 && score <= maxConcert_(n - compte[3]);
+  if (!plausible) return json_({ ok: false, erreur: 'Score refusé.' });
+
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(10000);
+  let listes;
+  try {
+    feuilleConcert_().appendRow([new Date(), pseudo, score, morceau, NIVEAUX_CONCERT[niveau]].concat(compte));
+    SpreadsheetApp.flush();
+    listes = classementsConcert_();
+  } finally {
+    verrou.releaseLock();
+  }
+  const cle = normalise_(pseudo);
+  const rang = id => listes[id].findIndex(x => normalise_(x.pseudo) === cle) + 1;
+  return json_({ ok: true, jeu: 'concert', rang: rang(morceau), rangTotal: rang('total'), tops: topsConcert_(listes) });
 }
 
 /* ---------- notifications : abonnés ---------- */
@@ -305,6 +410,7 @@ function contact_(d) {
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.livredor) return json_({ ok: true, messages: publies_() });
+  if (e && e.parameter && e.parameter.jeu === 'concert') return json_({ ok: true, jeu: 'concert', tops: topsConcert_() });
   const liste = classement_();
   return json_({ ok: true, top: liste.slice(0, TOP), joueurs: liste.length });
 }
@@ -313,6 +419,7 @@ function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erreur: 'Données illisibles.' }); }
   if (d && d.action === 'contact') return contact_(d);
+  if (d && d.action === 'concert') return concert_(d);
   if (d && d.action && String(d.action).indexOf('livredor') === 0) return livredor_(d);
   if (d && d.action) return notifications_(d);
 

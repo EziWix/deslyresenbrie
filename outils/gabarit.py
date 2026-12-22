@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-VERSION = 98  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
+VERSION = 99  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
 
 NAV = [
     ("index.html", "fa-house", "Accueil"),
@@ -45,6 +45,7 @@ PLUS = [
 
 def tabbar(page):
     """Barre d'onglets et panneau « Plus » : visibles uniquement dans l'application installée."""
+    page = PARENT.get(page, page)
     onglets = "\n".join(
         f'        <a class="app-tab{" active" if href == page else ""}" href="{href}"><i class="fas {icon}"></i><span>{label}</span></a>'
         for href, icon, label in ONGLETS)
@@ -101,7 +102,11 @@ def head(title, desc, robots):
 """
 
 
+PARENT = {"rythme.html": "jeu.html"}  # sous-page -> onglet à allumer dans les menus
+
+
 def header(page):
+    page = PARENT.get(page, page)
     links = "\n".join(
         f'                <a href="{"./" if href == "index.html" else href}" class="nav-link{" active" if href == page else ""}"><i class="fas {icon}"></i> {label}</a>'
         for href, icon, label in NAV)
@@ -153,6 +158,7 @@ def footer(extra_scripts, page=""):
                         <li><a href="galerie.html">Galerie</a></li>
                         <li><a href="livre-dor.html">Livre d'or</a></li>
                         <li><a href="jeu.html">La Grande Parade</a></li>
+                        <li><a href="rythme.html">Le Grand Concert</a></li>
                         <li><a href="membres.html">Espace membres</a></li>
                         <li><a href="appli.html">Installer l'appli</a></li>
                     </ul>
@@ -186,7 +192,7 @@ def footer(extra_scripts, page=""):
 """
 
 
-PAGES = "agenda|appli|association|contact|galerie|instruments|jeu|livre-dor|membres|publicites"
+PAGES = "agenda|appli|association|contact|galerie|instruments|jeu|livre-dor|membres|publicites|rythme"
 
 
 def clean_links(html):
@@ -215,7 +221,7 @@ SW = r"""/* Service worker de l'application Des Lyres en Brie : généré par ou
    - css / js / images / polices : servis depuis le cache, rafraîchis en arrière-plan
    - jamais en cache : sons (mp3), et tout ce qui n'est pas le site ou ses polices (GitHub, Google, billetteries…) */
 const CACHE = 'dlb-v__VERSION__';
-const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'livre-dor', 'publicites', 'contact', 'membres', 'appli'];
+const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'rythme', 'livre-dor', 'publicites', 'contact', 'membres', 'appli'];
 const FICHIERS = ['css/style.css?v=__VERSION__', 'js/data.js?v=__VERSION__', 'js/main.js?v=__VERSION__', 'js/noel.js?v=__VERSION__', 'js/notifs.js?v=__VERSION__',
     'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'images/appli/badge-96.png', 'manifest.webmanifest'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];

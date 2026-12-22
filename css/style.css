@@ -1616,3 +1616,50 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .instru-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn-son { position: relative; overflow: hidden; min-width: 142px; justify-content: center; }
 .btn-son::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: #fff; opacity: .85; transform: scaleX(var(--avance, 0)); transform-origin: left; }
+
+/* =========================================================
+   Le Grand Concert (rythme.html, js/rythme.js) et onglets des jeux
+   ========================================================= */
+.jeux-onglets { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; position: relative; z-index: 2; }
+.jeux-onglets a { padding: 9px 18px; border-radius: 13px; border: 2px solid rgba(255, 244, 241, .28); color: var(--on-dark); font-weight: 700; font-size: .92rem; text-decoration: none; background: rgba(22, 9, 11, .35); transition: transform .25s var(--ease), background .25s; }
+.jeux-onglets a:hover { transform: translateY(-2px); background: rgba(255, 244, 241, .14); }
+.jeux-onglets a.active { background: #fff; border-color: #fff; color: var(--red); }
+.jeux-onglets i { margin-right: 6px; }
+.parade-rules li[hidden] { display: none; }
+.parade-rules kbd { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 6px; background: var(--ink); color: #fff; font: 700 .8rem/22px var(--font-body); text-align: center; }
+.concert-wrap canvas, .concert-wrap canvas:active { cursor: pointer; }
+.concert-wrap .parade-overlay { gap: 12px; padding: 20px; background: radial-gradient(70% 50% at 50% 24%, rgba(227, 19, 31, .38), transparent 75%), rgba(22, 9, 11, .84); }
+.concert-wrap .parade-overlay > :first-child { margin-top: auto; }
+.concert-wrap .parade-overlay > :last-child { margin-bottom: auto; }
+.concert-morceaux { width: 100%; max-width: 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.concert-morceaux button { display: grid; grid-template: 1fr auto / auto 1fr; align-items: center; gap: 3px 6px; padding: 8px 12px; text-align: left; min-width: 0; border-radius: 14px; border: 2px solid var(--line-d); background: rgba(255, 244, 241, .07); color: var(--on-dark); font: inherit; cursor: pointer; line-height: 1.35; transition: border-color .2s, background .2s; }
+.concert-morceaux button:hover { border-color: rgba(255, 244, 241, .4); }
+.concert-morceaux button.active { border-color: var(--red-hi); background: rgba(227, 19, 31, .34); }
+.concert-morceaux .cm-titre { grid-column: 1 / -1; font-weight: 700; font-size: .95rem; line-height: 1.2; }
+.concert-morceaux .cm-dif { color: #f2c14e; font-weight: 700; letter-spacing: 1px; }
+.concert-morceaux .cm-dif i, .concert-morceaux .cm-rec i { font-style: normal; opacity: .28; }
+.concert-morceaux .cm-rec { text-align: right; white-space: nowrap; font-size: .76rem; color: var(--on-dark-mid); }
+.concert-niveaux { display: flex; gap: 6px; padding: 5px; border-radius: 15px; background: rgba(255, 244, 241, .09); }
+.concert-niveaux button { border: 0; background: transparent; color: var(--on-dark-mid); font: 700 .9rem var(--font-body); padding: 8px 14px; border-radius: 11px; cursor: pointer; }
+.concert-niveaux button.active { background: #fff; color: var(--red); }
+.concert-morceaux button:focus-visible, .concert-niveaux button:focus-visible, .concert-reglage button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+.concert-etoiles { font-size: 1.7rem !important; color: #f2c14e !important; letter-spacing: 4px; line-height: 1; }
+.concert-reglage { margin-top: 8px; padding: 12px 16px; border-radius: 16px; background: rgba(255, 244, 241, .08); display: grid; gap: 8px; justify-items: center; max-width: 320px; }
+.concert-reglage div { display: flex; align-items: center; gap: 12px; }
+.concert-reglage button { width: 44px; height: 44px; border-radius: 12px; border: 0; background: #fff; color: var(--red); font: 700 1.4rem/1 var(--font-body); cursor: pointer; }
+.concert-reglage output { min-width: 84px; text-align: center; font-family: var(--font-title); }
+.concert-reglage small { color: var(--on-dark-mid); line-height: 1.45; }
+@media (min-width: 1181px) { .concert-layout.avec-classement { grid-template-columns: minmax(0, 340px) min(560px, calc((100svh - 110px) * .6)) minmax(0, 340px); justify-content: center; } }
+@media (min-width: 1181px) { .concert-layout:not(.avec-classement) { grid-template-columns: 340px min(560px, calc((100svh - 110px) * .6)); justify-content: center; gap: 56px; } }
+.concert-layout .parade-col { width: min(100%, 600px, calc((100svh - 110px) * .6)); }
+.concert-wrap canvas { position: absolute; inset: 0; }
+#concertStage { scroll-margin-top: calc(var(--header-h) + 4px); }
+#concertStage:not(.is-full) { z-index: 91; }
+@media (max-width: 420px) { .concert-wrap .parade-overlay { gap: 9px; padding: 14px; } .concert-morceaux { gap: 6px; } .concert-morceaux button { padding: 6px 10px; } .concert-morceaux .cm-titre { font-size: .86rem; } }
+@media (max-height: 700px) { .concert-wrap .parade-overlay > img { display: none; } }
+.concert-choix { width: 100%; margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .2); background: var(--ink); color: #fff; font: 600 .95rem var(--font-body); cursor: pointer; }
+.concert-choix:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+#concertFin { gap: 9px; }
+#concertEnvoi { grid-template-columns: minmax(0, 1fr); }
+#concertEnvoi .btn { flex: none; }
+@media (max-width: 420px) { #concertFin { gap: 6px; } #concertFin .btn { padding-block: 9px; } #concertFin h2 { font-size: 1.5rem; } #concertFin .concert-etoiles { font-size: 1.3rem !important; } #concertMenu h2 span { display: inline; } #concertMenu h2 { font-size: 1.35rem; } }
