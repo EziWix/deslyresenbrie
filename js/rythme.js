@@ -13,8 +13,9 @@
     const NOEL = typeof MODE_NOEL !== 'undefined' && !!MODE_NOEL;
 
     // ---------- Règles ----------
-    const W = 420, H = 700;
-    const HORIZON = 168, LIGNE = 572;                 // haut de la scène, ligne où l'on tape
+    // W est fixe ; la hauteur suit l'écran : en plein écran sur téléphone, la scène s'allonge pour tout remplir
+    const W = 420;
+    let H = 700, HAUT = 0, HORIZON = 168, LIGNE = 572;   // HAUT = marge du haut, HORIZON = fond de scène, LIGNE = où l'on tape
     const PUPITRES = [
         { nom: 'Tuba', img: 'tuba', c: '#3fa9ff', touches: ['KeyD', 'ArrowLeft', 'Digit1'], lettre: 'D' },
         { nom: 'Trombone', img: 'trombone', c: '#46d07c', touches: ['KeyF', 'ArrowDown', 'Digit2'], lettre: 'F' },
@@ -39,7 +40,7 @@
         set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } },
     };
     let records = {};
-    try { records = JSON.parse(store.get('rythme-records') || '{}') || {}; } catch (e) { records = {}; }
+    try { records = JSON.parse(store.get('rythme-records-2') || '{}') || {}; } catch (e) { records = {}; }
     const cleRecord = () => `${morceau.id}:${niveau}`;
 
     let morceau = RYTHME_MORCEAUX.find(m => m.id === store.get('rythme-morceau')) || RYTHME_MORCEAUX[0];
@@ -52,16 +53,34 @@
     const tampons = {};
     function ouvreSon() {
         if (!actx) {
-            actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+            // morceaux entiers (jusqu'à 10 min) : 32 kHz en mono, comme les fichiers, pour ménager la mémoire des téléphones
+            const Son = window.AudioContext || window.webkitAudioContext;
+            try { actx = new Son({ latencyHint: 'interactive', sampleRate: 32000 }); } catch (e) { actx = new Son(); }
             volume = actx.createGain();
             volume.connect(actx.destination);
         }
         return actx.resume();
     }
+    async function telecharge(m) {
+        const r = await fetch(`audio/rythme/${m.id}.mp3?v=2`);
+        if (!r.ok) throw new Error(r.status);
+        const total = +r.headers.get('Content-Length') || 0;
+        if (!r.body || !total) return r.arrayBuffer();
+        const lecteur = r.body.getReader(), bouts = [];
+        let recu = 0;
+        for (;;) {
+            const { done, value } = await lecteur.read();
+            if (done) break;
+            bouts.push(value);
+            recu += value.length;
+            if (m === morceau) $('concertChargeTxt').textContent = recu < total ? `Les musiciens s’installent… ${Math.round(100 * recu / total)} %` : 'L’orchestre s’accorde…';
+        }
+        return new Blob(bouts).arrayBuffer();
+    }
     async function chargeMorceau(m) {
         if (!tampons[m.id]) {
-            tampons[m.id] = fetch(`audio/rythme/${m.id}.mp3?v=1`)
-                .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            Object.keys(tampons).forEach(id => { delete tampons[id]; });   // un seul morceau en mémoire à la fois
+            tampons[m.id] = telecharge(m)
                 .then(b => new Promise((ok, non) => actx.decodeAudioData(b, ok, non)))
                 .catch(e => { delete tampons[m.id]; throw e; });
         }
@@ -98,6 +117,7 @@
         etat = nom;
         Object.entries(ecrans).forEach(([k, e]) => { e.hidden = k !== nom; });
         $('concertPauseBtn').disabled = nom !== 'jeu';
+        $('concertPausePlein').hidden = nom !== 'jeu';
         canvas.closest('.parade-wrap').classList.toggle('en-jeu', nom === 'jeu');
     }
 
@@ -107,7 +127,7 @@
         arreteSon();
         document.querySelectorAll('audio').forEach(a => a.pause());
         montre('charge');
-        stage.scrollIntoView({ behavior: CALME ? 'auto' : 'smooth', block: 'start' });
+        if (!plein) stage.scrollIntoView({ behavior: CALME ? 'auto' : 'smooth', block: 'start' });
         $('concertChargeTxt').textContent = 'Les musiciens s’installent…';
         $('concertChargeRetour').hidden = true;
         try {
@@ -168,6 +188,7 @@
     }
     function fin() {
         arreteSon();
+        notes.forEach(n => { if (!n.etat) compte[3]++; });      // concert terminé avant la fin : le reste compte comme raté
         const total = notes.length;
         const precision = (compte[0] + compte[1] * 0.75 + compte[2] * 0.45) / total;
         const etoiles = [0.3, 0.5, 0.68, 0.82, 0.93].filter(s => precision >= s).length;
@@ -175,7 +196,7 @@
         const record = score > ancien.score;
         if (record) {
             records[cleRecord()] = { score, etoiles };
-            store.set('rythme-records', JSON.stringify(records));
+            store.set('rythme-records-2', JSON.stringify(records));
         }
         $('concertBravo').innerHTML = ['Encore un <span>essai&nbsp;!</span>', 'C’est un <span>début&nbsp;!</span>', 'Bien <span>joué&nbsp;!</span>', 'Très beau <span>concert&nbsp;!</span>', 'Quel <span>talent&nbsp;!</span>', 'Standing <span>ovation&nbsp;!</span>'][etoiles];
         $('concertEtoiles').innerHTML = [0, 1, 2, 3, 4].map(i => `<i class="${i < etoiles ? 'fas' : 'far'} fa-star"></i>`).join('');
@@ -279,14 +300,19 @@
     const xPupitre = (p, s) => W / 2 + (p - 1.5) * PAS * s;
     const images = PUPITRES.map(q => { const i = new Image(); i.src = `images/instruments/${q.img}.webp`; return i; });
     const logo = new Image(); logo.src = 'images/logo-mark.png';
-    let fond = null, ech = 1;
+    let fond = null, ech = 1, plein = false;
 
     function tailleEcran() {
         const b = canvas.getBoundingClientRect();
         if (!b.width) return;
         const d = Math.min(window.devicePixelRatio || 1, 2.5);
-        const l = Math.round(b.width * d);
-        if (canvas.width !== l) { canvas.width = l; canvas.height = Math.round(l * H / W); }
+        H = Math.max(690, Math.min(980, W * b.height / b.width));
+        HAUT = plein ? Math.min(44, Math.max(0, (H - 700) * 0.3)) : 0;
+        HORIZON = 168 + HAUT;
+        LIGNE = H - 128;
+        canvas.closest('.parade-wrap').style.setProperty('--haut', `${HAUT * b.width / W}px`);
+        const l = Math.round(b.width * d), h = Math.round(l * H / W);
+        if (canvas.width !== l || canvas.height !== h) { canvas.width = l; canvas.height = h; }
         ech = canvas.width / W;
         dessineFond();
     }
@@ -485,17 +511,17 @@
         // instruments sous les pupitres
         PUPITRES.forEach((q, p) => {
             const x = xPupitre(p, 1.06), im = images[p], k = 1 + 0.10 * appuis[p];
-            if (im.complete && im.naturalWidth) ctx.drawImage(im, x - 47 * k, 634 - 35 * k, 94 * k, 70.5 * k);
+            if (im.complete && im.naturalWidth) ctx.drawImage(im, x - 47 * k, LIGNE + 62 - 35 * k, 94 * k, 70.5 * k);
             if (clavier) {
-                ctx.fillStyle = 'rgba(255,244,241,.14)'; ctx.beginPath(); ctx.roundRect(x - 12, 669, 24, 22, 6); ctx.fill();
-                ctx.fillStyle = '#fff4f1'; ctx.font = '700 13px Poppins, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q.lettre, x, 681);
+                ctx.fillStyle = 'rgba(255,244,241,.14)'; ctx.beginPath(); ctx.roundRect(x - 12, LIGNE + 97, 24, 22, 6); ctx.fill();
+                ctx.fillStyle = '#fff4f1'; ctx.font = '700 13px Poppins, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q.lettre, x, LIGNE + 109);
             } else {
-                ctx.fillStyle = 'rgba(255,244,241,.75)'; ctx.font = '600 12px Poppins, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q.nom, x, 681);
+                ctx.fillStyle = 'rgba(255,244,241,.75)'; ctx.font = '600 12px Poppins, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q.nom, x, LIGNE + 109);
             }
         });
 
         effets.forEach(e => {
-            if (e.texte) { etiquette(e.texte, W / 2, 236 - (1 - Math.min(1, e.vie)) * 26, e.petit ? 20 : 44, e.petit ? '#c9a9ad' : '#f8c33c', Math.min(1, e.vie * 1.4)); return; }
+            if (e.texte) { etiquette(e.texte, W / 2, HORIZON + 68 - (1 - Math.min(1, e.vie)) * 26, e.petit ? 20 : 44, e.petit ? '#c9a9ad' : '#f8c33c', Math.min(1, e.vie * 1.4)); return; }
             const u = 1 - e.vie;
             ctx.globalAlpha = e.vie; ctx.strokeStyle = e.c; ctx.lineWidth = 6 * e.vie + 1;
             ctx.beginPath(); ctx.ellipse(xPupitre(e.p, 1), LIGNE, 42 + 34 * u, 20 + 18 * u, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
@@ -506,27 +532,29 @@
         if (!enScene) return;
         if (jugement) {
             const v = Math.min(1, jugement.vie * 2), gonfle = 1 + Math.max(0, jugement.vie - 0.85) * 1.6;
-            etiquette(jugement.txt, W / 2, 500, 27 * gonfle, jugement.c, v);
-            if (jugement.cote) etiquette(jugement.cote, W / 2, 525, 12.5, '#fff4f1', v * 0.85);
+            etiquette(jugement.txt, W / 2, LIGNE - 72, 27 * gonfle, jugement.c, v);
+            if (jugement.cote) etiquette(jugement.cote, W / 2, LIGNE - 47, 12.5, '#fff4f1', v * 0.85);
         }
         // bandeau du haut : score, série, ambiance
-        ctx.fillStyle = 'rgba(15,5,7,.62)'; ctx.beginPath(); ctx.roundRect(10, 10, W - 20, 50, 14); ctx.fill();
-        etiquette(score.toLocaleString('fr-FR'), 24, 30, 22, '#fff', 1, 'left');
-        ctx.fillStyle = 'rgba(255,244,241,.16)'; ctx.beginPath(); ctx.roundRect(24, 46, W - 48, 6, 3); ctx.fill();
+        const m = plein ? 66 : 10, y0 = HAUT + 10;    // en plein écran, on laisse la place aux boutons Quitter et Pause
+        ctx.fillStyle = 'rgba(15,5,7,.62)'; ctx.beginPath(); ctx.roundRect(m, y0, W - 2 * m, 50, 14); ctx.fill();
+        etiquette(score.toLocaleString('fr-FR'), m + 14, y0 + 20, 22, '#fff', 1, 'left');
+        ctx.fillStyle = 'rgba(255,244,241,.16)'; ctx.beginPath(); ctx.roundRect(m + 14, y0 + 36, W - 2 * m - 28, 6, 3); ctx.fill();
         const avc = Math.max(0, Math.min(1, t / (morceau.duree * 1000)));
-        ctx.fillStyle = '#e3131f'; ctx.beginPath(); ctx.roundRect(24, 46, Math.max(6, (W - 48) * avc), 6, 3); ctx.fill();
-        etiquette(`×${mult()}`, W - 24, 30, 22, mult() > 1 ? '#f8c33c' : '#c9a9ad', 1, 'right');
-        if (serie > 2) etiquette(`Série ${serie}`, W / 2 + 14, 30, 15, '#fff4f1');
+        ctx.fillStyle = '#e3131f'; ctx.beginPath(); ctx.roundRect(m + 14, y0 + 36, Math.max(6, (W - 2 * m - 28) * avc), 6, 3); ctx.fill();
+        etiquette(`×${mult()}`, W - m - 14, y0 + 20, 22, mult() > 1 ? '#f8c33c' : '#c9a9ad', 1, 'right');
+        if (serie > 2) etiquette(`Série ${serie}`, W / 2 + 14, y0 + 20, 15, '#fff4f1');
         // applaudimètre, à droite
-        ctx.fillStyle = 'rgba(15,5,7,.6)'; ctx.beginPath(); ctx.roundRect(W - 21, 200, 12, 190, 6); ctx.fill();
-        const g = ctx.createLinearGradient(0, 390, 0, 200);
+        const ya = HORIZON + 32;
+        ctx.fillStyle = 'rgba(15,5,7,.6)'; ctx.beginPath(); ctx.roundRect(W - 21, ya, 12, 190, 6); ctx.fill();
+        const g = ctx.createLinearGradient(0, ya + 190, 0, ya);
         g.addColorStop(0, '#3fa9ff'); g.addColorStop(0.5, '#46d07c'); g.addColorStop(1, '#f8c33c');
-        ctx.fillStyle = g; const hh = 186 * ambiance; ctx.beginPath(); ctx.roundRect(W - 19, 388 - hh, 8, Math.max(4, hh), 4); ctx.fill();
-        ctx.font = '15px serif'; ctx.textAlign = 'center'; ctx.fillText('👏', W - 16, 188);
+        ctx.fillStyle = g; const hh = 186 * ambiance; ctx.beginPath(); ctx.roundRect(W - 19, ya + 188 - hh, 8, Math.max(4, hh), 4); ctx.fill();
+        ctx.font = '15px serif'; ctx.textAlign = 'center'; ctx.fillText('👏', W - 16, ya - 12);
         // décompte avant la musique
         const premier = notes[0].t - h;
-        if (t < 0) etiquette(t < -700 ? 'Prêt ?' : 'C’est parti !', W / 2, 300, 40, '#fff');
-        else if (premier > 900) etiquette('Tape quand la note arrive sur le cercle', W / 2, 300, 17, '#fff4f1', Math.min(1, (premier - 900) / 300));
+        if (t < 0) etiquette(t < -700 ? 'Prêt ?' : 'C’est parti !', W / 2, HORIZON + 132, 40, '#fff');
+        else if (premier > 900) etiquette('Tape quand la note arrive sur le cercle', W / 2, HORIZON + 132, 17, '#fff4f1', Math.min(1, (premier - 900) / 300));
     }
     function notesVisibles(h, avance) {
         let i = prochaine;
@@ -544,7 +572,7 @@
             return `<button type="button" role="radio" aria-checked="${m === morceau}" class="${m === morceau ? 'active' : ''}" data-m="${m.id}">
                 <span class="cm-titre">${m.titre}</span>
                 <span class="cm-dif" aria-label="Difficulté ${m.difficulte} sur 3">${'♪'.repeat(m.difficulte)}<i>${'♪'.repeat(3 - m.difficulte)}</i></span>
-                <span class="cm-rec">${r ? `<b class="cm-et" aria-label="${r.etoiles} étoiles sur 5">${r.etoiles}★</b> ${r.score.toLocaleString('fr-FR')}` : 'À jouer'}</span></button>`;
+                <span class="cm-rec">${r ? `<b class="cm-et" aria-label="${r.etoiles} étoiles sur 5">${r.etoiles}★</b> ${r.score.toLocaleString('fr-FR')}` : `${Math.round(m.duree / 60)} min`}</span></button>`;
         }).join('');
         niveaux.innerHTML = NIVEAUX.map((n, i) => `<button type="button" role="radio" aria-checked="${i === niveau}" class="${i === niveau ? 'active' : ''}" data-n="${i}">${n.nom}</button>`).join('');
     }
@@ -561,6 +589,8 @@
     document.querySelectorAll('[data-concert-jouer]').forEach(b => b.addEventListener('click', lance));
     document.querySelectorAll('[data-concert-menu]').forEach(b => b.addEventListener('click', menu));
     $('concertPauseBtn').addEventListener('click', pause);
+    $('concertPausePlein').addEventListener('click', pause);
+    $('concertTerminer').addEventListener('click', fin);
     $('concertReprendre').addEventListener('click', reprend);
 
     // réglage du décalage (écouteurs Bluetooth…)
@@ -652,7 +682,6 @@
     // ---------- Plein écran (même principe que La Grande Parade) ----------
     const stage = $('concertStage');
     const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
-    let plein = false;
     function pleinEcran(on) {
         plein = on;
         stage.classList.toggle('is-full', on);

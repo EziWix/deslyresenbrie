@@ -108,14 +108,14 @@ const ONGLET_CONCERT = 'Scores Concert';
 const NIVEAUX_CONCERT = ['Facile', 'Normal', 'Difficile'];
 // nombre de notes de chaque morceau [facile, normal, difficile] : affiché par outils/rythme/creer-morceaux.py
 const NOTES_CONCERT = {
-  'le-roi-lion': [61, 132, 257],
-  'france-gall': [86, 167, 284],
-  'the-witch-and-the-saint': [54, 109, 221],
-  'forrest-gump': [74, 150, 287],
-  'james-bond': [85, 170, 294],
-  'avatar': [98, 174, 307],
-  'dans-les-yeux-demilie': [93, 201, 280],
-  'a-klezmer-karnival': [70, 184, 318],
+  'le-roi-lion': [537, 1027, 2107],
+  'france-gall': [652, 1219, 2202],
+  'the-witch-and-the-saint': [684, 1303, 2612],
+  'forrest-gump': [382, 742, 1551],
+  'james-bond': [251, 470, 829],
+  'avatar': [474, 934, 1825],
+  'dans-les-yeux-demilie': [488, 1052, 1592],
+  'a-klezmer-karnival': [358, 713, 1269],
 };
 
 function feuilleConcert_() {
@@ -184,9 +184,10 @@ function concert_(d) {
   const entiers = compte.length === 4 && compte.concat(score).every(v => Number.isInteger(v) && v >= 0);
   if (!connu || !entiers) return json_({ ok: false, erreur: 'Score invalide.' });
   // garde-fous contre les scores inventés : le détail doit correspondre au morceau et au score
-  const n = NOTES_CONCERT[morceau][niveau];
+  // (20 % de marge sur le nombre de notes : on peut retoucher un morceau sans redéployer ce script)
+  const prevu = NOTES_CONCERT[morceau][niveau], n = compte.reduce((a, b) => a + b, 0);
   const base = compte[0] * 100 + compte[1] * 70 + compte[2] * 40;
-  const plausible = compte[0] + compte[1] + compte[2] + compte[3] === n
+  const plausible = n >= prevu * 0.8 && n <= prevu * 1.2
     && score > 0 && score >= base && score <= base * 4 && score <= maxConcert_(n - compte[3]);
   if (!plausible) return json_({ ok: false, erreur: 'Score refusé.' });
 

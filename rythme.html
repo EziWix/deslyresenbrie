@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=100">
+    <link rel="stylesheet" href="css/style.css?v=101">
     <script>(function(){try{var d=document.documentElement,s=sessionStorage,q=location.search;if(/[?&]apercu-appli=non/.test(q))s.removeItem('apercu-appli');else if(/[?&]apercu-appli/.test(q))s.setItem('apercu-appli','1');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||s.getItem('apercu-appli')==='1'){d.classList.add('en-appli');var v=document.querySelector('meta[name=viewport]');if(v)v.content+=', viewport-fit=cover';}}catch(e){}})();</script>
 </head>
 <body>
@@ -73,7 +73,7 @@
                         <li data-si="clavier"><i class="fas fa-keyboard"></i><div><strong>Au clavier</strong> : les touches <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>, ou les flèches <kbd>←</kbd> <kbd>↓</kbd> <kbd>↑</kbd> <kbd>→</kbd>. La souris marche aussi.</div></li>
                         <li data-si="doigt"><i class="fas fa-hand-pointer"></i><div><strong>Avec les doigts</strong> : touche la colonne de la note. Joue avec les deux pouces, et en plein écran c'est encore mieux.</div></li>
                         <li><i class="fas fa-star"></i><div><strong>Plus tu es précis, plus tu marques</strong> : Parfait, Super ou Bien. Toutes les 10 notes d'affilée, tes points sont multipliés, jusqu'à ×4.</div></li>
-                        <li><i class="fas fa-hands-clapping"></i><div><strong>Joue jusqu'au bout</strong> : une note ratée coupe ta série, mais le concert continue toujours. Vise les 5 étoiles !</div></li>
+                        <li><i class="fas fa-hands-clapping"></i><div><strong>Joue jusqu'au bout</strong> : une note ratée coupe ta série, mais le concert continue toujours. Trop long ? Fais Pause, puis « Terminer ici » : ton score compte quand même.</div></li>
                         <li><i class="fas fa-volume-high"></i><div><strong>Mets le son !</strong> Sur iPhone, enlève le mode silencieux. Avec des écouteurs Bluetooth, utilise le réglage du son dans le menu Pause.</div></li>
                     </ul>
                 </aside>
@@ -100,6 +100,7 @@
                             <h2>Pause</h2>
                             <button class="btn btn-primary" type="button" id="concertReprendre"><i class="fas fa-play"></i> Reprendre</button>
                             <button class="btn btn-light" type="button" data-concert-jouer><i class="fas fa-rotate-right"></i> Recommencer</button>
+                            <button class="btn btn-light" type="button" id="concertTerminer"><i class="fas fa-flag-checkered"></i> Terminer ici</button>
                             <button class="btn btn-light" type="button" data-concert-menu><i class="fas fa-list"></i> Changer de morceau</button>
                             <div class="concert-reglage">
                                 <strong>Réglage du son</strong>
@@ -126,8 +127,9 @@
                             <button class="btn btn-light" type="button" data-concert-menu><i class="fas fa-list"></i> Changer de morceau</button>
                             <a class="parade-join" href="association#rejoindre">Envie de jouer pour de vrai ? Rejoins-nous <i class="fas fa-arrow-right"></i></a>
                         </div>
+                        <button class="parade-exit-full" type="button" id="concertQuitterPlein" aria-label="Quitter le plein écran"><i class="fas fa-compress"></i></button>
+                        <button class="parade-exit-full concert-pause-plein" type="button" id="concertPausePlein" aria-label="Pause" hidden><i class="fas fa-pause"></i></button>
                     </div>
-                    <button class="parade-exit-full" type="button" id="concertQuitterPlein" aria-label="Quitter le plein écran"><i class="fas fa-compress"></i></button>
                     </div>
                     <div class="parade-controls">
                         <button class="btn btn-dark" type="button" id="concertPauseBtn" disabled><i class="fas fa-pause"></i> Pause</button>
@@ -212,11 +214,11 @@
         <button type="button" class="app-tab" data-app-plus aria-expanded="false"><i class="fas fa-ellipsis"></i><span>Plus</span></button>
     </nav>
 
-    <script src="js/data.js?v=100"></script>
-    <script src="js/noel.js?v=100"></script>
-    <script src="js/notifs.js?v=100"></script>
-    <script src="js/rythme-notes.js?v=1"></script>
-    <script src="js/rythme.js?v=1"></script>
-    <script src="js/main.js?v=100"></script>
+    <script src="js/data.js?v=101"></script>
+    <script src="js/noel.js?v=101"></script>
+    <script src="js/notifs.js?v=101"></script>
+    <script src="js/rythme-notes.js?v=2"></script>
+    <script src="js/rythme.js?v=2"></script>
+    <script src="js/main.js?v=101"></script>
 </body>
 </html>
