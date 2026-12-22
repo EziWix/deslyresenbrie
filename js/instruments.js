@@ -12,7 +12,7 @@ import { build } from './instruments-models.js';
    Un fichier models/<id>.glb remplace le modèle codé de l'instrument.
    view : direction de la caméra au premier affichage
    rot  : rotation [x, y, z] en degrés appliquée au modèle (facultatif) */
-const MODELS_VERSION = 9;  // à incrémenter quand on remplace un .glb (et refaire sa vignette dans images/instruments/)
+const MODELS_VERSION = 10;  // à incrémenter quand on remplace un .glb (et refaire sa vignette dans images/instruments/)
 const GLB = {
     'trompette':     { view: [0.3, 0.25, 1] },
     'trombone':      { view: [0.3, 0.25, 1] },

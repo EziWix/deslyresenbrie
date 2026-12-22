@@ -164,44 +164,6 @@ def mailloche(a, b, rt, mat, r=0.0045, k=1.0, manche='erable'):
     tour(mat, [(rt * math.sin(math.pi * i / 14) ** 0.85, -rt * k * math.cos(math.pi * i / 14)) for i in range(15)], b, d, 30)
 
 
-def texte_arc(txt, taille, R, centre, ang0, o, u, v, n, mat, ep=0.0008):
-    """texte sur un arc de cercle, extrudé (police intégrée de Blender) ; ang0 = milieu de l'arc, en degrés"""
-    import bpy
-    L = []
-    for c in txt:
-        if c == ' ':
-            L.append((None, taille * 0.34))
-            continue
-        cu = bpy.data.curves.new('t', 'FONT')
-        cu.body, cu.size, cu.extrude, cu.resolution_u = c, taille, ep / 2, 3
-        cu.offset = taille * 0.018
-        ob = bpy.data.objects.new('t', cu)
-        bpy.context.scene.collection.objects.link(ob)
-        me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-        import bmesh
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-        vs = np.array([tuple(q.co) for q in bm.verts])
-        fs = [tuple(q.index for q in f.verts) for f in bm.faces]
-        bm.free()
-        x0, x1 = vs[:, 0].min(), vs[:, 0].max()
-        vs[:, 0] -= (x0 + x1) / 2
-        L.append(((vs, fs), x1 - x0 + taille * 0.13))
-        bpy.data.objects.remove(ob)
-    tot = sum(l for _, l in L)
-    s = -tot / 2
-    for g, l in L:
-        a = math.radians(ang0) - (s + l / 2) / R
-        s += l
-        if g is None:
-            continue
-        er = u * math.cos(a) + v * math.sin(a)
-        et = u * math.sin(a) - v * math.cos(a)
-        vs, fs = g
-        ajoute(mat, [o + er * (R + y) + et * x + n * (z + ep / 2) for x, y, z in vs], fs)
-
-
 def roulette(o, r=0.032):
     """roulette pivotante, o = point d'attache au-dessus du sol"""
     o = np.asarray(o, dtype=float)
@@ -221,10 +183,7 @@ def batterie():
     G, Rg, Hg = V(0, 0.315, 0.02), 0.280, 0.40
     tambour(G, Z, Rg, Hg, 8, haut=Y, faces=(1, 0), bois=True, coquille=0.07)
     f = G + Z * (Hg / 2 + 0.0069)
-    lyre(lambda x, y: f + X * x * 0.0062 + Y * (y * 0.0062 - 0.004), 6.6, 'laque')
-    texte_arc('DES LYRES', 0.056, 0.176, None, 90, f, X, Y, Z, 'noir')
-    # « EN BRIE » en bas, lisible à l'endroit
-    texte_bas('EN BRIE', 0.056, 0.218, f, 'noir')
+    logo(lambda x, y: f + X * x + Y * (y - 0.004) + Z * 0.0006, 0.385, 'complet', 2)
     couronne('laque', [(0.252, 0), (0.252, 0.0005), (0.246, 0.0005), (0.246, 0)], f, Z, 80)
     for q in (-1, 1):  # ergots
         a = G + V(q * 0.262, -0.085, 0.12)
@@ -318,21 +277,6 @@ def batterie():
     tore('laque', P + Y * 0.4605, Y, 0.1675, 0.0035, 64, 8)
 
 
-def texte_bas(txt, taille, R, o, mat):
-    """texte sous le motif, courbé vers le haut (lisible à l'endroit)"""
-    # même arc, vu depuis le bas : chaque lettre pointe vers le centre
-    avant = {k: (len(v[0]), len(v[1])) for k, v in PIECES.items()}
-    texte_arc(txt, taille, R, None, 90, V(0, 0, 0), X, Y, Z, mat)
-    vs, fs = PIECES[mat]
-    i0 = avant.get(mat, (0, 0))[0]
-    for i in range(i0, len(vs)):
-        x, y, z = vs[i]
-        r, a = math.hypot(x, y), math.atan2(x, y)
-        r2 = 2 * R - r + taille * 0.0
-        a2 = a
-        vs[i] = tuple(np.asarray(o) + X * r2 * math.sin(a2) - Y * r2 * math.cos(a2) + Z * z)
-
-
 # =====================================================================
 #  TIMBALES
 # =====================================================================
@@ -396,15 +340,13 @@ def timbale(c, R, D, y, rot, note):
     for i in range(7):
         t = (i - 3) / 3
         boite('laque' if i == 3 else 'noir', p + s * t * 0.095 - k * 0.018 * t * t + Y * (0.0245 - 0.008 * t * t), 0.012, 0.012, 0.004, 0.002, Y, k, 0.001)
-    # lyre gravée sur la cuve, côté public
+    # logo sur la cuve
     ry = lambda h: float(np.interp(-h, [-q[1] for q in prof], [q[0] for q in prof]))
 
-    def g(x, yy):
-        h = -0.150 + yy * 0.0040
-        a = math.pi / 2 - x * 0.0040 / R
-        r = ry(h) + 0.0002
-        return o + V(math.cos(a) * r, h, math.sin(a) * r)
-    lyre(g, 4.6)
+    def surf(h, a, d):
+        r = ry(-h) + d
+        return o + V(math.cos(a) * r, -h, math.sin(a) * r)
+    logo_tour(surf, 0.155, math.pi / 2, 0.190)
 
 
 def timbales():
@@ -489,10 +431,7 @@ def xylophone():
         zf, zb = 0.012 + L + 0.022, 0.004 - L * 0.94 - 0.022
         zm, lz = (zf + zb) / 2, zf - zb
         boite('palissandre', V(x, haut_ - 0.030, zm), lz, 0.100, 0.024, 0.022, X * q, Y, 0.004)
-        if q < 0:
-            lyre(lambda a, b: V(x - 0.0122, haut_ - 0.030 + b * 0.0021, zm + a * 0.0021), 2.4, 'cles')
-        else:
-            lyre(lambda a, b: V(x + 0.0122, haut_ - 0.030 + b * 0.0021, zm - a * 0.0021), 2.4, 'cles')
+        logo(lambda a, b: V(x + q * 0.0125, haut_ - 0.030 + b, zm - q * a), 0.100, n=2)
         e = max(lz * 0.40, 0.165)
         for s in (-1, 1):
             z = zm + s * min(e, lz * 0.42)
@@ -556,16 +495,14 @@ def conga(c, H, R, n=6):
         q = b + d * 0.020
         tube('acier', lisse([o + d * (R + 0.012) + Y * (H - 0.022), p + Y * (H - 0.022), p + d * 0.004 + Y * (H - 0.045), q + Y * 0.03, q - Y * 0.030], 5), 0.0042, 10)
         tour('acier', [(0.0045, -0.007), (0.0090, -0.006), (0.0090, 0.004), (0.0045, 0.005)], q - Y * 0.014, Y, 6 + 8)
-    # lyre dorée sur le fût
+    # logo sur le fût
     tc = 0.38
     yc = 0.012 + tc * (H - 0.012)
 
-    def g(x, y):
-        yy = yc + y * 0.0030
-        r = f((yy - 0.012) / (H - 0.012)) + 0.0004
-        a = math.pi / 2 - 0.12 - x * 0.0030 / r
-        return o + V(math.cos(a) * r, yy, math.sin(a) * r)
-    lyre(g, 3.6, 'cles')
+    def surf(h, a, d):
+        r = f((h - 0.012) / (H - 0.012)) + d
+        return o + V(math.cos(a) * r, h, math.sin(a) * r)
+    logo_tour(surf, yc, math.pi / 2 - 0.12, 0.165)
 
 
 def petites_percussions():

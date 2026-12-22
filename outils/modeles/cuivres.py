@@ -89,11 +89,6 @@ def pavillon(o, axe, L, r0, r1, a=0.72, ep=0.0008, bord=0.0017, haut=None, n=72)
     return ray, surf
 
 
-def grave_lyre(ray, surf, x_mm, ang, ech=1.0, sens=1):
-    """la lyre de l'asso gravée sur un pavillon, centrée à x (m) du départ ; le haut du motif pointe vers le bord"""
-    lyre(lambda x, y: surf(x_mm + y * ech / 1000, ang + sens * x * ech / 1000 / ray(x_mm + y * ech / 1000), 0.00003), 1.3 * ech)
-
-
 def embouchure(o, d, k=1.0):
     """embouchure argentée : queue en o (enfoncée de 2 cm), cuvette vers d"""
     p = [(0.0040, 0), (0.0046, 0.022), (0.0052, 0.040), (0.0060, 0.050), (0.0070, 0.0545), (0.0062, 0.0570), (0.0078, 0.0610), (0.0112, 0.0670),
@@ -207,7 +202,7 @@ def trompette():
     tuyau(trace([V(-0.110, yb, zb), V(-0.166, yb, zb), V(-0.166, yh, zb), V(-0.100, yh, zb)], 0.0318, 14), r)
     virole(V(-0.100, yh, zb), V(1, 0, 0), r, 0.009)
     ray, surf = pavillon(V(-0.100, yh, zb), V(1, 0, 0), 0.350, r, 0.0615, 0.70, haut=V(0, 1, 0))
-    grave_lyre(ray, surf, 0.296, math.radians(68), 0.62, 1)
+    logo_tour(surf, 0.292, math.radians(82), 0.043)
     # entretoises entre la branche d'embouchure et le pavillon
     for x in (-0.082, 0.070):
         entretoise(V(x, yh, zl), r, V(x, yh, zb), ray(x + 0.100), 0.0020)
@@ -295,7 +290,7 @@ def trombone():
     arc = trace([V(-0.246, 0, 0), V(-0.310, 0, 0), V(-0.310, y1, 0), V(-0.246, y1, 0)], y1 / 2 - 0.0002, 16)
     tuyau(arc, np.linspace(r1, r2, len(arc)), n=26)
     ray, surf = pavillon(V(-0.214, y1, 0), X, 0.510, r2, 0.104, 0.66, bord=0.0022, haut=V(0, 1, 0), n=88)
-    grave_lyre(ray, surf, 0.432, math.radians(66), 1.05, 1)
+    logo_tour(surf, 0.425, math.radians(80), 0.066)
     # entretoises du corps
     entretoise(V(-0.055, 0, 0), r1, V(-0.055, y1, 0), ray(0.159), 0.0034)
     entretoise(V(-0.190, 0, 0), r1, V(-0.190, y1, 0), ray(0.024), 0.0034)
@@ -347,7 +342,7 @@ def grand_cuivre(tuba):
         for k in (-1, 1):
             tore('cles', P + T * k * 0.0078, T, r + 0.0022, 0.0013, 52, 8)
     ray, surf = pavillon(V(xp, y_bas, 0), Y, h_pav, r_cul, r_pav, 0.70 if tuba else 0.72, ep=0.0012, bord=0.0034, haut=Z, n=96)
-    grave_lyre(ray, surf, h_pav - (0.165 if tuba else 0.150), math.radians(-14), 2.1 if tuba else 1.75, -1)
+    logo_tour(surf, h_pav - (0.185 if tuba else 0.165), math.radians(-14), 0.112 if tuba else 0.090)
     # semelles de protection : culasse du bas et coude du haut
     for a0, a1, c, R in ((200, 340, V((xp + x1) / 2, y_bas, 0), 0.1198), (20, 160, V((x1 + x2) / 2, y_haut, 0), 0.0449)):
         for dz in (-0.35, 0, 0.35):
@@ -462,7 +457,7 @@ def cor():
     # bague du pavillon dévissable
     xb = 0.158
     tour('cles', [(ray(xb) - 0.0006, xb - 0.0050), (ray(xb) + 0.0022, xb - 0.0046), (ray(xb + 0.004) + 0.0026, xb + 0.0046), (ray(xb + 0.005) - 0.0006, xb + 0.0050)], fin, T, 80)
-    grave_lyre(ray, surf, 0.106, math.radians(10), 0.92, 1)
+    logo_tour(surf, 0.108, math.radians(10), 0.052)
 
     # branche d'embouchure : rejoint le cercle par l'extérieur puis plonge vers les cylindres
     Rl = 0.1605

@@ -130,13 +130,8 @@ class Corps:
             t = math.degrees(r * 1.05 / self.R(h)) * (1 if az0 > az else -1)
             self.ruban([(h0, az0, d0), (h, (az0 + az + t) / 2, (d0 + 0.0024) / 2 + 0.0006), (h, az + t, 0.0019)], [0.0042, 0.0034, 0.0040], 0.0015, 5)
 
-    def grave(self, h, az, ech, mat, travers=False, d=0.00004):
-        """la lyre de l'asso ; travers = motif couché le long du tube"""
-        R = self.R(h)
-        if travers:
-            lyre(lambda x, y: self.p(h + x * ech / 1000, az - math.degrees(y * ech / 1000 / R), d), 1.35 * ech, mat)
-        else:
-            lyre(lambda x, y: self.p(h - y * ech / 1000, az + math.degrees(x * ech / 1000 / self.R(h - y * ech / 1000)), 0.00004), 1.35 * ech, mat)
+    def logo(self, h, az, larg, d=0.0):
+        logo_tour(lambda s, a, e: self.p(s, math.degrees(a), e + d), h, math.radians(az), larg, -self.A if abs(self.A[1]) > 0.5 else (0, 1, 0))
 
 
 def profil_lisse(pts):
@@ -220,8 +215,8 @@ def clarinette():
     # liège et bec
     c.tourne('liege', [(-0.0035, 0.0112), (-0.0033, 0.0117), (0.0005, 0.0117)])
     bec_clarinette(V(0, 0.0022, 0), V(0, 1, 0), V(0, 0, -1))
-    c.grave(0.0325, 0, 0.42, 'cles')
-    c.grave(0.612, 0, 0.62, 'cles')
+    c.logo(0.0325, 0, 0.026)
+    c.logo(0.606, 0, 0.038)
 
     # ---------- corps du haut
     d = 0.0056
@@ -320,8 +315,8 @@ def hautbois():
     for h, w, e in ((0.0340, 0.0029, 0.0027), (0.0400, 0.0031, 0.0021), (0.0470, 0.0033, 0.0014), (0.0540, 0.0035, 0.0008), (0.0590, 0.0035, 0.0004), (0.0596, 0.0033, 0.0002)):
         BO.append(np.array([V(w * math.cos(x), h, e * math.sin(x)) for x in np.arange(28) * TAU / 28]))
     anneaux('roseau', BO)
-    c.grave(0.050, 0, 0.30, 'cles')
-    c.grave(0.548, 0, 0.42, 'cles')
+    c.logo(0.048, 0, 0.0130)
+    c.logo(0.550, 0, 0.028)
 
     d = 0.0062
     H = 0.0036
@@ -399,7 +394,7 @@ def flute():
         for h in (a + 0.0012, b - 0.0012, *((a + 0.0052,) if b - a > 0.02 else ())):
             c.tourne('argent', [(h - 0.0008, R(h) + s - 0.0002), (h, R(h) + s + 0.0010), (h + 0.0008, R(h) + s - 0.0002)], 48)
     c.tourne('argent', [(0.6650, R0 - 0.0002), (0.6655, R0 + 0.0010), (0.6680, R0 + 0.0010), (0.6686, R0 - 0.0006)], 48)
-    c.grave(0.2225, 24, 0.42, 'grave_gris', True, 0.00115)
+    c.logo(0.2225, 24, 0.0165, 0.00115)
 
     # plaque d'embouchure : ovale bombée, relevée au-dessus du tube, percée d'un trou ovale
     he, B = 0.058, []
@@ -513,9 +508,9 @@ def clarinette_basse():
     u, w = base(axe, V(0, 0, 1))
     w = w if w[0] > 0 else -w
 
-    def surf(x, a):
-        return o + axe * x + (u * math.cos(a) + w * math.sin(a)) * (ray(x) + 0.00005)
-    lyre(lambda x, y: surf(0.098 + y * 0.00105, math.radians(24) + x * 0.00105 / ray(0.098)), 1.4, 'grave_gris')
+    def surf(x, a, d=0.0):
+        return o + axe * x + (u * math.cos(a) + w * math.sin(a)) * (ray(x) + d)
+    logo_tour(surf, 0.092, math.radians(20), 0.056)
     # entretoise corps / pavillon
     y = -F_ + 0.052
     b = o + axe * 0.060

@@ -165,39 +165,50 @@ def goutte(l, h, n=28):
     return [(l / 2 * math.sin(a) * (1 - 0.35 * math.cos(a)), h / 2 * math.cos(a)) for a in np.arange(n) * TAU / n]
 
 
-def lyre(g, k_trait=1.3, mat='gravure'):
-    """lyre et rameaux de laurier gravés ; g(x, y) donne le point de la surface pour x, y en mm autour du centre du motif"""
-    def trait(pts, l=0.42, n=6):
-        pts = [V(a, b) for a, b in pts]
-        q = lisse(pts, n) if len(pts) > 2 else [pts[0] + (pts[1] - pts[0]) * k / 6 for k in range(7)]
-        m = len(q)
-        tube(mat, [g(*p) for p in q], [k_trait * l / 1000 * (0.35 + 0.65 * math.sin(math.pi * min(1, max(0, (i + 0.6) / m)))) for i in range(m)], 4)
-    # lyre
-    for k in (-1, 1):
-        trait([(k * 1.5, -11), (k * 6.5, -8), (k * 7.6, -2), (k * 4.6, 4), (k * 5.2, 9), (k * 8.6, 11.2), (k * 9.4, 8.6), (k * 7.6, 7.9)], 0.62)
-    trait([(-5.6, 6.6), (5.6, 6.6)], 0.62)
-    trait([(-3.4, -10.6), (0, -11.8), (3.4, -10.6)], 0.62)
-    trait([(-2.6, -13.6), (2.6, -13.6)], 0.62)
-    for x in (-2.4, -0.8, 0.8, 2.4):
-        trait([(x, 6.4), (x * 0.8, -10.8)], 0.24)
-    # rameaux de laurier
-    for k in (-1, 1):
-        tige = [(k * 3, -17), (k * 11, -14.5), (k * 16.5, -7), (k * 17.6, 2), (k * 14.8, 10.5)]
-        trait(tige, 0.45)
-        q = lisse([V(*p) for p in tige], 5)
-        for i in range(3, len(q) - 1, 2):
-            T = unit(q[i + 1] - q[i - 1])
-            N = V(-T[1], T[0])
-            for c in (-1, 1):
-                d = unit(T * 0.85 + N * c)
-                f = V(-d[1], d[0])
-                p = q[i]
-                trait([p, p + d * 2.4 + f * 1.0, p + d * 5.0], 0.34, 4)
-                trait([p, p + d * 2.4 - f * 1.0, p + d * 5.0], 0.34, 4)
-    # volutes au-dessus
-    for k in (-1, 1):
-        trait([(k * 1.2, 14.5), (k * 6, 16.5), (k * 10.5, 14.6), (k * 11, 12), (k * 8.8, 11.9), (k * 8.9, 13.4)], 0.4)
-    trait([(0, 12), (0, 17.5)], 0.45)
+# ---- le vrai logo de l'asso, posé en couleurs comme un autocollant
+LOGOS = []          # (genre, points, normales, uv, triangles)
+CADRES = {'marque': (40, 22, 700, 525), 'complet': (0, 0, 727, 780)}  # zones utiles de images/logo.png
+
+
+def logo(g, larg, genre='marque', n=18):
+    """g(x, y) : point de la surface à x mètres à droite et y mètres au-dessus du centre du logo ; larg = largeur en mètres"""
+    x0, y0, x1, y1 = CADRES[genre]
+    haut = larg * (y1 - y0) / (x1 - x0)
+    P = np.array([[g((i / n - 0.5) * larg, (0.5 - j / n) * haut) for i in range(n + 1)] for j in range(n + 1)])
+    N = np.cross(np.gradient(P, axis=1), -np.gradient(P, axis=0))
+    N /= np.linalg.norm(N, axis=2, keepdims=True)
+    uv = np.array([[(i / n, j / n) for i in range(n + 1)] for j in range(n + 1)])
+    T = []
+    for j in range(n):
+        for i in range(n):
+            a = j * (n + 1) + i
+            T += [(a, a + n + 1, a + 1), (a + 1, a + n + 1, a + n + 2)]
+    LOGOS.append((genre, P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), np.array(T)))
+
+
+def logo_tour(surf, s0, a0, larg, haut=(0, 1, 0), genre='marque'):
+    """logo sur une surface de révolution surf(s, angle, d), centré en (s0, a0), le haut du dessin vers « haut »"""
+    p0 = surf(s0, a0, 0.0)
+    n = unit(surf(s0, a0, 1e-3) - p0)
+    S = unit(surf(s0 + 1e-4, a0, 0.0) - p0)
+    d = surf(s0, a0 + 1e-3, 0.0) - p0
+    C, R = unit(d), np.linalg.norm(d) / 1e-3
+    h = np.asarray(haut, dtype=float)
+    h = unit(h - np.dot(h, n) * n)
+    dr = np.cross(h, n)
+    logo(lambda x, y: surf(s0 + np.dot(dr * x + h * y, S), a0 + np.dot(dr * x + h * y, C) / R, 0.00012 + 0.0014 * R), larg, genre)
+
+
+def image_logo(genre):
+    from io import BytesIO
+    from PIL import Image
+    im = Image.open(os.path.join(ICI, '..', '..', 'images', 'logo.png')).convert('RGBA').crop(CADRES[genre])
+    if genre == 'marque':  # efface le haut des lettres, qui dépasse sous la lyre
+        for boite_ in ((0, 488, 212, im.height), (415, 488, im.width, im.height), (0, 501, im.width, im.height)):
+            im.paste((0, 0, 0, 0), boite_)
+    b = BytesIO()
+    im.save(b, 'WEBP', quality=86, method=6)
+    return b.getvalue()
 
 
 # =====================================================================
@@ -296,9 +307,32 @@ def compacte(f):
                     'indices': ecris(inv.reshape(-1, 1).astype('<u2'), 5123, 'SCALAR', 34963), 'material': p['material']})
                 debut = fin
         j['meshes'][no['mesh']]['primitives'] = prims
+    # logos : petites surfaces texturées, ajoutées à la main
+    for genre in sorted({q[0] for q in LOGOS}):
+        o = image_logo(genre)
+        vues.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(o)})
+        blob.extend(o + bytes(-len(o) % 4))
+        im = j.setdefault('images', [])
+        im.append({'bufferView': len(vues) - 1, 'mimeType': 'image/webp', 'name': 'logo ' + genre})
+        j['samplers'] = [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}]
+        j.setdefault('textures', []).append({'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': len(im) - 1}}})
+        j['materials'].append({'name': 'DLB logo ' + genre, 'alphaMode': 'BLEND', 'pbrMetallicRoughness': {
+            'baseColorTexture': {'index': len(j['textures']) - 1}, 'metallicFactor': 0, 'roughnessFactor': 0.8,
+            'baseColorFactor': [0.62, 0.62, 0.62, 1] if genre == 'marque' else [0.9, 0.9, 0.9, 1]}})
+        prims = []
+        for g_, P, N, uv, T in LOGOS:
+            if g_ != genre:
+                continue
+            P = P.astype('<f4')
+            prims.append({'attributes': {'POSITION': ecris(P, 5126, 'VEC3', 34962, min=P.min(0).tolist(), max=P.max(0).tolist()),
+                                         'NORMAL': ecris(N.astype('<f4'), 5126, 'VEC3', 34962), 'TEXCOORD_0': ecris(uv.astype('<f4'), 5126, 'VEC2', 34962)},
+                          'indices': ecris(T.reshape(-1, 1).astype('<u2'), 5123, 'SCALAR', 34963), 'material': len(j['materials']) - 1})
+        j['meshes'].append({'name': 'logo ' + genre, 'primitives': prims})
+        j['nodes'].append({'name': 'logo ' + genre, 'mesh': len(j['meshes']) - 1})
+        j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
     j['accessors'], j['bufferViews'], j['buffers'] = acc, vues, [{'byteLength': len(blob)}]
     for k in ('extensionsUsed', 'extensionsRequired'):
-        j[k] = sorted(set(j.get(k, [])) | {'KHR_mesh_quantization'})
+        j[k] = sorted(set(j.get(k, [])) | {'KHR_mesh_quantization'} | ({'EXT_texture_webp'} if LOGOS else set()))
     tj = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode()
     tj += b' ' * (-len(tj) % 4)
     with open(f, 'wb') as s:

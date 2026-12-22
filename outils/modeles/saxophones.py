@@ -540,15 +540,15 @@ def attaches():
 
 
 def gravure():
-    """lyre et rinceaux gravés sur le pavillon"""
-    def g(x, y):
-        """x, y en mm sur la surface du pavillon, autour du centre du motif"""
-        x, y = x * 1.45, y * 1.45
-        s = spav(0.79 if TYPE == 'baryton' else 0.70) + y / 1000
-        R = axe_corps(s)[2]
-        return surface(s, (30 if TYPE == 'baryton' else 40) - math.degrees(x / 1000 / R), 0.00002)[0]
+    """le logo de l'asso sur le pavillon"""
+    s0 = spav(0.79 if TYPE == 'baryton' else 0.70)
+    a0 = 30 if TYPE == 'baryton' else 40
+    R = axe_corps(s0)[2]
 
-    lyre(g)
+    def g(x, y):
+        s = s0 + y
+        return surface(s, a0 - math.degrees(x / R), 0.0004)[0]
+    logo(g, 0.062)
 
 
 if __name__ == '__main__':
