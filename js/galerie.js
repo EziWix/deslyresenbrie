@@ -56,7 +56,8 @@ window.DLBGalerie = (() => {
         if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status });
         return r.json();
     }
-    const propre = d => ({ photos: (d && Array.isArray(d.photos) ? d.photos : []).filter(p => p && p.src) });
+    // couvertures : { case: src } = photo de fond du carré (sinon la première photo de la case)
+    const propre = d => ({ ...(d && d.couvertures ? { couvertures: d.couvertures } : {}), photos: (d && Array.isArray(d.photos) ? d.photos : []).filter(p => p && p.src) });
 
     /* ---------- écriture (API GitHub, un seul envoi par action) ---------- */
     function entetes(raw, body) {
@@ -220,7 +221,7 @@ window.DLBGalerie = (() => {
     function albumsHTML() {
         return `<div class="gal-albums">${CASES.map(c => {
             const liste = data.photos.filter(p => p.cat === c.nom);
-            const couv = liste[0];
+            const couv = liste.find(p => p.src === (data.couvertures || {})[c.nom]) || liste[0];
             return `
             <button type="button" class="gal-album${couv ? ' a-photo' : ''}" data-cat="${esc(c.nom)}"${couv ? ` style="--couv: url('${esc(new URL(src(couv), document.baseURI).href)}')"` : ''}>
                 <span class="gal-album-contenu">

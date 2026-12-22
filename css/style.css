@@ -1477,8 +1477,10 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .gal-album { position: relative; aspect-ratio: 1; border-radius: var(--radius); border: 2px dashed var(--line); background: var(--white); color: var(--text);
     font: inherit; cursor: pointer; overflow: hidden; display: grid; place-items: center; padding: 20px; transition: transform .3s var(--ease), border-color .2s, box-shadow .3s; }
 .gal-album:hover { transform: translateY(-5px); border-color: rgba(227, 19, 31, .5); box-shadow: 0 12px 0 var(--cream-2); }
-.gal-album.a-photo { border: 2px solid var(--line); background: #1e0d11 var(--couv) center / cover no-repeat; color: #fff; }
-.gal-album.a-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(14, 5, 7, .25), rgba(14, 5, 7, .7)); transition: background .3s; }
+.gal-album.a-photo { border: 2px solid var(--line); background: #1e0d11; color: #fff; isolation: isolate; }
+.gal-album.a-photo::after { content: ""; position: absolute; inset: -14px; z-index: -2; background: var(--couv) center 30% / cover no-repeat; filter: blur(3px); transition: transform .5s var(--ease); }
+.gal-album.a-photo:hover::after { transform: scale(1.05); }
+.gal-album.a-photo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(14, 5, 7, .25), rgba(14, 5, 7, .7)); transition: background .3s; }
 .gal-album.a-photo:hover::before { background: linear-gradient(rgba(14, 5, 7, .15), rgba(14, 5, 7, .6)); }
 .gal-album-contenu { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .gal-album-contenu i { font-size: 2.6rem; color: var(--red); }
