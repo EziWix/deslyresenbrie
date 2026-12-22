@@ -1,6 +1,6 @@
-"""Saxophones alto, ténor et baryton modélisés par code avec Blender (bpy), exportés en .glb pour le site.
+"""Saxophones soprano, alto, ténor et baryton modélisés par code avec Blender (bpy), exportés en .glb pour le site.
 
-    python saxophones.py alto|tenor|baryton [sortie.glb]        (sans sortie : ../../models/…)
+    python saxophones.py soprano|alto|tenor|baryton [sortie.glb]        (sans sortie : ../../models/…)
 
 Les trois partagent le corps et la mécanique ; changent le bocal, la longueur du pavillon, la taille des
 touches et, pour le baryton, la boucle du haut et la clé de la grave. Le site met tous les instruments à la même taille.
@@ -17,9 +17,11 @@ import numpy as np
 from atelier import *  # noqa: F401,F403
 
 TYPE = sys.argv[1] if len(sys.argv) > 1 else 'tenor'
-FICHIER = {'alto': 'saxophone.glb', 'tenor': 'sax-tenor.glb', 'baryton': 'sax-baryton.glb'}[TYPE]
+SOP = TYPE == 'soprano'                 # tout droit : pas de culasse, pavillon vers le bas
+FICHIER = {'soprano': 'sax-soprano.glb', 'alto': 'saxophone.glb', 'tenor': 'sax-tenor.glb', 'baryton': 'sax-baryton.glb'}[TYPE]
 SORTIE = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(MODELES, FICHIER)
-DOIGT = {'alto': 1.16, 'tenor': 1.0, 'baryton': 0.84}[TYPE]  # taille des touches : les doigts, eux, ne changent pas
+TROU = 0.72 if SOP else 1.0            # taille des plateaux
+DOIGT = {'soprano': 1.0, 'alto': 1.16, 'tenor': 1.0, 'baryton': 0.84}[TYPE]  # taille des touches : les doigts, eux, ne changent pas
 TAU = math.tau
 
 # =====================================================================
@@ -29,14 +31,19 @@ Y_HAUT, Y_CUL, R_COURBE = 0.66, 0.105, 0.066
 A_FIN = math.radians(356)          # la branche du pavillon s'écarte légèrement
 L_CORPS = Y_HAUT - Y_CUL
 L_CUL = R_COURBE * (A_FIN - math.pi)
-L_PAV = {'alto': 0.300, 'tenor': 0.315, 'baryton': 0.385}[TYPE]
+L_PAV = {'soprano': 0.0, 'alto': 0.300, 'tenor': 0.315, 'baryton': 0.385}[TYPE]
 L_TOT = L_CORPS + L_CUL + L_PAV
+if SOP:
+    L_CUL, L_TOT = 0.0, 0.715
 C_CUL = V(R_COURBE, Y_CUL, 0)
 O_BOCAL = V(0.048, Y_HAUT + 0.176, 0.040) if TYPE == 'baryton' else V(0, Y_HAUT, 0)  # où s'emboîte le bocal
 
 
 def axe_corps(s):
     """point, tangente et rayon à la distance s du haut du tube"""
+    if SOP:
+        t = max(0.0, s - 0.590) / 0.125
+        return V(0, Y_HAUT - s, 0), V(0, -1, 0), 0.0090 + 0.0265 * s + 0.0040 * t + 0.0175 * t ** 3.2
     if s <= L_CORPS:
         return V(0, Y_HAUT - s, 0), V(0, -1, 0), 0.0138 + 0.0222 * s / L_CORPS
     s -= L_CORPS
@@ -69,6 +76,46 @@ def sy(y):
 
 def spav(t):
     return L_CORPS + L_CUL + t * L_PAV
+
+
+def corps_droit():
+    """corps du soprano : un cône droit et un petit pavillon"""
+    ss = np.concatenate([np.linspace(0, 0.58, 8), L_TOT - 0.125 * np.linspace(0.96, 0, 30) ** 1.4])
+    prof = [(axe_corps(s)[2], s) for s in ss] + [(axe_corps(s)[2] - 0.0009, s) for s in ss[::-1][:28]]
+    tour('laiton', prof, V(0, Y_HAUT, 0), V(0, -1, 0), 72, V(1, 0, 0))
+    P, T, R = axe_corps(L_TOT)
+    tore('laiton', P - T * 0.0008, T, R + 0.0007, 0.0018, 90, 12)
+    for s, larg in ((0.004, 0.012), (0.592, 0.012)):
+        Ra, Rb = axe_corps(s - larg / 2)[2], axe_corps(s + larg / 2)[2]
+        tour('cles', [(Ra - 0.0005, 0), (Ra + 0.0012, 0.0006), (Rb + 0.0012, larg - 0.0006), (Rb - 0.0005, larg)], axe_corps(s - larg / 2)[0], T, 64)
+        for q in (s - larg / 2 + 0.001, s + larg / 2 - 0.001):
+            tore('cles', axe_corps(q)[0], T, axe_corps(q)[2] + 0.0012, 0.0010, 64, 8)
+    # liège et bec, dans l'axe
+    H = V(0, 1, 0)
+    o = V(0, Y_HAUT, 0)
+    tour('cles', [(0.0090, 0), (0.0104, 0.001), (0.0104, 0.007), (0.0078, 0.009)], o, H, 36)
+    tour('liege', [(0.0072, 0.006), (0.0078, 0.008), (0.0078, 0.032), (0.0070, 0.033)], o, H, 32)
+    b = o + H * 0.024
+    a_l_echelle(lambda: bec(b, H), b, 0.76)
+
+
+def cles_du_bas():
+    """si et si bémol graves devant, do dièse à gauche, table du petit doigt gauche (soprano)"""
+    az = -46
+    t = tringle(sy(0.350), sy(0.026), az, 0.0088, [(sy(0.345), sy(0.200)), (sy(0.194), sy(0.031))], [sy(0.350), sy(0.197), sy(0.026)], 0.0017)
+    for y, a, r, p in ((0.104, 4, 0.0225, (20, 140, 260)), (0.056, 4, 0.0245, (0, 122, 238))):
+        som, n = plateau(sy(y), a, r)
+        garde(sy(y), a, r, som, n, p)
+        bras(t(sy(y)), som, n, r, 0.0056)
+    som, n = plateau(sy(0.158), -96, 0.0200)
+    t2 = tringle(sy(0.352), sy(0.140), -142, 0.0088, poteaux=[sy(0.352), sy(0.245), sy(0.140)])
+    bras(t2(sy(0.158)), som, n, 0.0200, 0.0052)
+    c, n = surface(sy(0.372), -88, 0.0150)
+    v, u = base(n, V(0, 1, 0))
+    for x, y, l, h in ((0, 0.0130, 0.026, 0.0105), (-0.0068, 0.0, 0.0122, 0.0135), (0.0068, 0.0, 0.0122, 0.0135), (0, -0.0130, 0.026, 0.0105)):
+        plaque('cles', rectangle(l, h, 0.0025), c + u * x + v * y, n, v, 0.0026, creux=0.0003)
+    for q, y in ((t, 0.348), (t2, 0.350)):
+        tube('cles', lisse([q(sy(y)), (q(sy(y)) + c) / 2 + n * 0.004, c - v * 0.012 + n * 0.0004], 6), 1, 10, haut=n, plat=(0.0050, 0.0022))
 
 
 def corps():
@@ -304,6 +351,7 @@ def cheminee(s, az, r, h=0.0030):
 
 def plateau(s, az, r, jeu=0.0026, h=0.0030, bombe=True):
     """cheminée + tampon de cuir + plateau ; renvoie le dessus du plateau et la direction"""
+    r *= TROU
     p, n = cheminee(s, az, r, h)
     o = p + n * jeu
     tour('cuir', [(r * 0.5, 0.0006), (r * 0.80, 0.0), (r + 0.0006, 0.0003), (r + 0.0010, 0.0018)], o, n, 40)
@@ -315,6 +363,7 @@ def plateau(s, az, r, jeu=0.0026, h=0.0030, bombe=True):
 
 def bras(axe_pt, sommet, n, dans_plateau, larg=0.0050):
     """bras soudé : du tube de charnière jusqu'au centre du plateau, en passant au-dessus du bord"""
+    dans_plateau *= TROU
     vers = sommet - axe_pt
     bord = sommet - unit(vers - np.dot(vers, n) * n) * dans_plateau + n * 0.0014
     fin = sommet + n * 0.0008
@@ -354,6 +403,7 @@ def nacre(o, n, r):
 
 def garde(s, az, r, sommet, n, pieds=(90, 210, 330), axe=None):
     """garde-clé en fil : anneau au-dessus du plateau, butée de feutre au centre, trois pieds sur le corps"""
+    r *= TROU
     P, T, R = axe_corps(s)
     w = np.cross(n, T)
     centre = sommet + n * 0.0105
@@ -444,14 +494,16 @@ def bas_droite():
     t = tringle(sy(0.246), sy(0.172), 154, 0.0095)
     bras(t(s_eb), som, n, r_eb, 0.0065)
     # do grave, sur la culasse
-    s_c, r_c = L_CORPS + L_CUL * 0.20, 0.0225
+    s_c, r_c = sy(0.140) if SOP else L_CORPS + L_CUL * 0.20, 0.0225
     som, n = plateau(s_c, 92, r_c)
     garde(s_c, 92, r_c, som, n, (60, 180, 300))
     a, na = surface(sy(0.240), 166, 0.0165)
     b, nb = surface(sy(0.108), 162, 0.0120)
+    if SOP:
+        a, b = surface(sy(0.240), 166, 0.0130)[0], surface(sy(0.128), 162, 0.0105)[0]
     cylindre('cles', a, b, 0.0024)
-    for y in (0.232, 0.120):
-        q = a + (b - a) * (0.240 - y) / 0.132
+    for y in (0.232, 0.134 if SOP else 0.120):
+        q = a + (b - a) * (0.240 - y) / (0.112 if SOP else 0.132)
         P, T, R = axe_corps(sy(y))
         nq = unit(q - P)
         boulier(q, nq, np.linalg.norm(q - P) - R)
@@ -505,19 +557,20 @@ def cles_pavillon():
 
 def attaches():
     """entretoise corps-pavillon, crochet de pouce, appui, anneau de cordon, porte-lyre"""
-    y = 0.300
-    # entretoise : anneau entre les deux tubes
-    a = surface(sy(y), 0, 0)[0]
-    s = L_CORPS + L_CUL + (y - axe_corps(L_CORPS + L_CUL)[0][1]) / axe_corps(L_TOT)[1][1]
-    b = surface(s, 180, 0)[0]
-    if b[0] < a[0]:
-        b = surface(s, 0, 0)[0]
-    m = (a + b) / 2
-    R = 0.0140
-    tore('cles', m, V(0, 0, 1), R, 0.0026, 44, 12)
-    for p, q in ((a, m - V(R, 0, 0)), (b, m + V(R, 0, 0))):
-        d = unit(q - p)
-        tour('cles', [(0.0085, -0.0030), (0.0085, 0.0006), (0.0050, 0.0022), (0.0030, 0.0050), (0.0028, np.linalg.norm(q - p))], p, d, 24)
+    if not SOP:
+        y = 0.300
+        # entretoise : anneau entre les deux tubes
+        a = surface(sy(y), 0, 0)[0]
+        s = L_CORPS + L_CUL + (y - axe_corps(L_CORPS + L_CUL)[0][1]) / axe_corps(L_TOT)[1][1]
+        b = surface(s, 180, 0)[0]
+        if b[0] < a[0]:
+            b = surface(s, 0, 0)[0]
+        m = (a + b) / 2
+        R = 0.0140
+        tore('cles', m, V(0, 0, 1), R, 0.0026, 44, 12)
+        for p, q in ((a, m - V(R, 0, 0)), (b, m + V(R, 0, 0))):
+            d = unit(q - p)
+            tour('cles', [(0.0085, -0.0030), (0.0085, 0.0006), (0.0050, 0.0022), (0.0030, 0.0050), (0.0028, np.linalg.norm(q - p))], p, d, 24)
     # anneau de cordon
     p, n = surface(sy(0.432), 180, 0)
     plaque('cles', rectangle(0.012, 0.026, 0.005), p - n * 0.0014, n, V(0, 1, 0), 0.0030)
@@ -534,6 +587,10 @@ def attaches():
     plaque('cles', rectangle(0.021, 0.013, 0.0055), p, n, V(0, 1, 0), 0.0026)
     t = tringle(sy(0.640), sy(0.560), -152, 0.0085)
     tube('cles', lisse([p + n * 0.0012, surface(sy(0.565), -165, 0.0110)[0], t(sy(0.566))], 6), 1, 10, haut=n, plat=(0.0055, 0.0024))
+    if SOP:   # clé d'octave directement sur le corps
+        som, n = plateau(sy(0.632), 176, 0.0058)
+        bras(t(sy(0.632)), som, n, 0.0058, 0.0036)
+        return
     q = t(sy(0.636))
     suite = [V(-0.030, Y_HAUT + 0.060, 0.000), V(-0.016, Y_HAUT + 0.150, 0.022)] if TYPE == 'baryton' else []
     tube('cles', lisse([q, q + V(-0.003, 0.018, -0.002)] + suite + [O_BOCAL + V(-0.0125, 0.030, -0.0165), O_BOCAL + V(-0.0125, 0.041, -0.0165)], 7), 0.0015, 10)
@@ -543,6 +600,9 @@ def gravure():
     """le logo de l'asso sur le pavillon"""
     s0 = spav(0.79 if TYPE == 'baryton' else 0.70)
     a0 = 30 if TYPE == 'baryton' else 40
+    if SOP:
+        logo_tour(lambda s, a, d: surface(s, math.degrees(a), d)[0], sy(-0.002), math.radians(82), 0.043)
+        return
     R = axe_corps(s0)[2]
 
     def g(x, y):
@@ -552,15 +612,18 @@ def gravure():
 
 
 if __name__ == '__main__':
-    corps()
-    if TYPE == 'baryton':
-        boucle_baryton()
-    bocal()
+    if SOP:
+        corps_droit()
+    else:
+        corps()
+        if TYPE == 'baryton':
+            boucle_baryton()
+        bocal()
     pile()
     cles_laterales()
     paume()
     bas_droite()
-    cles_pavillon()
+    cles_du_bas() if SOP else cles_pavillon()
     attaches()
     gravure()
     exporte(SORTIE)

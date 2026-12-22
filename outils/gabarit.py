@@ -36,7 +36,7 @@ ONGLETS = [
 PLUS = [
     ("association.html", "fa-people-group", "L'association", "Le projet, le bureau, nous rejoindre"),
     ("publicites.html", "fa-bullhorn", "Publicités", "Les concerts de nos amis musiciens"),
-    ("instruments.html", "fa-drum", "Instruments", "Nos 19 instruments en 3D"),
+    ("instruments.html", "fa-drum", "Instruments", "Nos 23 instruments en 3D"),
     ("galerie.html", "fa-images", "Galerie", "Photos des concerts et répétitions"),
     ("livre-dor.html", "fa-feather-pointed", "Livre d'or", "Vos messages"),
     ("contact.html", "fa-envelope", "Contact", "Nous écrire, nous trouver"),

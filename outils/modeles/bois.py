@@ -1,6 +1,6 @@
 """Bois modélisés par code avec Blender (bpy), exportés en .glb pour le site.
 
-    python bois.py flute|clarinette|hautbois|clarinette-basse [sortie.glb]
+    python bois.py flute|piccolo|clarinette|hautbois|clarinette-basse|basson [sortie.glb]
 
 Chaque pièce se place sur un « Corps » par (h, az, d) : h = distance depuis le haut le long du tube (m),
 az = angle autour du tube en degrés (0 = devant, positif = côté gauche du musicien), d = hauteur au-dessus de la surface.
@@ -584,7 +584,208 @@ def trace_arc(o, r, monte, n=26):
     return p + [p[-1] + t * monte * k / 3 for k in (1, 2, 3)]
 
 
-INSTRUMENTS = {'flute': flute, 'clarinette': clarinette, 'hautbois': hautbois, 'clarinette-basse': clarinette_basse}
+# =====================================================================
+#  PICCOLO
+# =====================================================================
+def piccolo():
+    """tête et corps en bois noir, mécanique argentée"""
+    J = 0.128                                 # jonction tête / corps
+    R = profil_lisse([(0, 0.0080), (0.030, 0.0086), (0.100, 0.0086), (0.1275, 0.0092), (0.1285, 0.0092), (0.150, 0.0082), (0.300, 0.0070), (0.318, 0.0074)])
+    c = Corps(V(-0.159, 0, 0), V(1, 0, 0), V(0, 0.80, 0.60), V(0, -0.60, 0.80), R, 'argent')
+    hs = np.concatenate([np.linspace(0.0045, 0.127, 16), np.linspace(0.129, 0.3165, 24)])
+    c.tourne('grenadille', [(0.004, 0.005)] + [(h, R(h)) for h in hs] + [(0.3170, 0.0060), (0.3000, 0.0052)], 48)
+    c.tourne('argent', [(0, 0.0004), (0.0002, 0.0052), (0.0012, 0.0074), (0.0030, 0.0085), (0.0052, 0.0088), (0.0064, 0.0084)], 40)
+    for a, b, sail in ((0.1130, 0.1276, 0.0010), (0.1282, 0.1390, 0.0010), (0.3095, 0.3180, 0.0009)):
+        c.bague(a, b, sail)
+        for h in (a + 0.0011, b - 0.0011):
+            c.tourne('argent', [(h - 0.0007, R(h) + sail - 0.0002), (h, R(h) + sail + 0.0008), (h + 0.0007, R(h) + sail - 0.0002)], 44)
+    c.logo(0.0855, 14, 0.0150)
+    # trou d'embouchure ovale, taillé dans le bois
+    he = 0.0420
+    for k, z, m in ((1.30, 0.0002, 'laque_noire'), (1.0, 0.0005, 'trou')):
+        b = [c.p(he + 0.0056 * k * math.cos(x), math.degrees(0.0046 * k * math.sin(x) / R(he)), 0.0) for x in np.arange(28) * TAU / 28]
+        anneaux(m, [np.array(b) - c.n(0) * 0.0006, np.array(b) + c.n(0) * z])
+
+    d, az, H = 0.0052, 68, 0.0028
+    prin = [(0.1790, 0.0050), (0.1935, 0.0052), (0.2070, 0.0052), (0.2205, 0.0052), (0.2355, 0.0054), (0.2495, 0.0054), (0.2635, 0.0054), (0.2775, 0.0052)]
+    c.axe(0.146, 0.290, az, d, [(0.148, 0.1605), (0.1615, 0.1725), (0.1755, 0.1865), (0.1875, 0.200), (0.201, 0.2130), (0.2165, 0.2275), (0.2285, 0.242), (0.243, 0.256), (0.257, 0.270), (0.271, 0.288)], (0.1740, 0.2147), r=0.0010)
+    for h, r in prin:
+        c.plateau(h, 0, r, H, creux=True)
+        c.bras(h, az, d, h, 30, r, H, 0.0034, True)
+    # do dièse et trilles
+    for h, a, r in ((0.1520, 4, 0.0040), (0.1625, -20, 0.0036), (0.1705, -20, 0.0036)):
+        c.plateau(h, a, r, H)
+        c.bras(h, az, d, h, a, r, H, 0.0024)
+    # sol dièse : plateau de l'autre côté, spatule vers l'auriculaire
+    c.plateau(0.2285, -66, 0.0050, H)
+    c.axe(0.219, 0.238, -108, d, [(0.221, 0.236)], r=0.0010)
+    c.bras(0.2285, -108, d, 0.2285, -66, 0.0050, H, 0.0030)
+    c.ruban([(0.2300, 68, 0.0060), (0.2290, 92, 0.0076), (0.2230, 110, 0.0078), (0.2150, 114, 0.0070)], [0.0028, 0.0034, 0.0054, 0.0056], 0.0015)
+    for h in (0.2425, 0.2565):
+        c.ruban([(h, 64, 0.0062), (h, 36, 0.0064), (h, 6, 0.0048), (h, -8, 0.0042)], [0.0024, 0.0028, 0.0040, 0.0042], 0.0013)
+    # mi bémol, au bout, avec sa spatule
+    c.plateau(0.2985, 26, 0.0050, H, creux=True)
+    c.axe(0.288, 0.3075, -34, d, [(0.290, 0.3055)], r=0.0010)
+    c.bras(0.2985, -34, d, 0.2985, 10, 0.0050, H, 0.0032, True)
+    c.ruban([(0.2920, -34, d), (0.2870, -40, 0.0070), (0.2790, -46, 0.0074)], [0.0028, 0.0052, 0.0062], 0.0015)
+    # pouce, dessous
+    for h in (0.190, 0.2035):
+        c.plateau(h, 168, 0.0050, H, creux=True)
+    c.axe(0.182, 0.212, 118, d, [(0.184, 0.196), (0.1975, 0.210)], r=0.0010)
+    for h in (0.190, 0.2035):
+        c.bras(h, 118, d, h, 168, 0.0050, H, 0.0030, True)
+
+
+# =====================================================================
+#  BASSON
+# =====================================================================
+def basson():
+    e = 0.0195                                # demi-écart entre les deux branches
+    Yc, Yp, Yg = 0.440, 0.950, 1.340          # hauts de la culasse, de la petite branche, du bonnet
+    rc = 0.0240
+    X_, Y_, Z_ = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
+
+    # ---- grande branche et bonnet (à droite)
+    Rg = profil_lisse([(0, 0.0205), (0.016, 0.0212), (0.024, 0.0196), (0.070, 0.0186), (0.150, 0.0212), (0.215, 0.0216), (0.246, 0.0200), (0.262, 0.0196), (0.300, 0.0172), (0.850, 0.0196), (0.884, 0.0214), (0.902, 0.0214)])
+    G = Corps(V(e, Yg, 0), V(0, -1, 0), Z_, X_, Rg)
+    G.tourne('vernis', [(0.030, 0.0140), (0.002, 0.0150), (0.0005, 0.0165)] + [(h, Rg(h)) for h in np.concatenate([np.linspace(0.0010, 0.30, 46), np.linspace(0.32, 0.902, 22)])], 64)
+    G.tourne('trou', [(0.0050, 0.0148), (0.0062, 0.0020)], 40)
+    G.tourne('touche', [(0.0060, 0.0152), (0.0, 0.0156), (-0.0022, 0.0172), (-0.0022, 0.0200), (0.0002, 0.0218), (0.0170, 0.0222), (0.0190, 0.0212), (0.0190, 0.0190)], 64)
+    for a, b in ((0.2440, 0.2520), (0.2530, 0.2640), (0.8860, 0.8990)):
+        G.bague(a, b, 0.0014)
+    G.logo(0.150, 6, 0.0460)
+
+    # ---- petite branche (à gauche), avec son aile percée de trois trous
+    Rp = profil_lisse([(0, 0.0148), (0.020, 0.0150), (0.030, 0.0128), (0.180, 0.0142), (0.480, 0.0172), (0.512, 0.0180)])
+    P = Corps(V(-e, Yp, 0), V(0, -1, 0), Z_, X_, Rp)
+    ds = lambda x: min(1.0, max(0.0, x)) ** 2 * (3 - 2 * min(1.0, max(0.0, x)))
+    aile = lambda h: 0.0125 * ds((h - 0.185) / 0.050) * ds((0.462 - h) / 0.045)
+    a0 = math.radians(-16)
+    B = []
+    for h in np.concatenate([np.linspace(0, 0.034, 9), np.linspace(0.05, 0.18, 6), np.linspace(0.190, 0.240, 9), np.linspace(0.26, 0.41, 7), np.linspace(0.417, 0.465, 9), [0.49, 0.512]]):
+        b = []
+        for a in np.arange(56) * TAU / 56:
+            q = (a - a0 + math.pi) % TAU - math.pi
+            b.append(P.p(h, math.degrees(a), aile(h) * math.exp(-(q / 0.62) ** 2)))
+        B.append(np.array(b))
+    anneaux('vernis', B)
+    for a, b in ((0.0010, 0.0130), (0.4990, 0.5100)):
+        P.bague(a, b, 0.0012)
+    for h, r in ((0.262, 0.0036), (0.322, 0.0040), (0.392, 0.0034)):
+        q, n = P.p(h, math.degrees(a0), aile(h)), P.n(math.degrees(a0))
+        tour('acier', [(r + 0.0016, -0.002), (r + 0.0016, 0.0008), (r + 0.0008, 0.0013), (r, 0.0010)], q, n, 26)
+        tour('trou', [(r + 0.0001, -0.002), (r + 0.0001, 0.0011)], q, n, 22)
+
+    # ---- culasse : deux perces côte à côte, coiffe de métal en bas
+    def ovale(y, r, n=44):
+        c = []
+        for a in np.arange(n) * TAU / n:
+            ca = math.cos(a)
+            c.append(V((e if ca >= 0 else -e) + r * ca, y, r * math.sin(a)))
+        return np.array(c)
+    anneaux('vernis', [ovale(y, r) for y, r in ((0.040, 0.0236), (0.060, 0.0238), (0.30, 0.0242), (0.420, rc), (0.4385, rc), (0.4400, 0.0230))])
+    anneaux('acier', [ovale(y, r) for y, r in ((0.4180, rc - 0.001), (0.4185, rc + 0.0012), (0.4310, rc + 0.0012), (0.4315, rc - 0.001))])
+    anneaux('acier', [ovale(y, r) for y, r in ((0.0, 0.0120), (0.0012, 0.0180), (0.0050, 0.0226), (0.0120, 0.0248), (0.0440, 0.0250), (0.0455, 0.0258), (0.0490, 0.0258), (0.0505, 0.0236))])
+    for y in (0.060, 0.300):
+        anneaux('acier', [ovale(y + q, 0.0243 + w) for q, w in ((-0.0025, -0.0012), (-0.0020, 0.0006), (0.0020, 0.0006), (0.0025, -0.0012))])
+    Cd = Corps(V(e, Yc, 0), V(0, -1, 0), Z_, X_, lambda h: rc)
+    Cg = Corps(V(-e, Yc, 0), V(0, -1, 0), Z_, X_, lambda h: rc)
+    Cm = Corps(V(0, Yc, 0), V(0, -1, 0), Z_, X_, lambda h: rc)
+    # attache entre les deux branches
+    cylindre('acier', V(-e, 0.905, 0.004), V(e, 0.905, 0.004), 0.0045, 16)
+
+    # ---- mécanique
+    d, H = 0.0092, 0.0046
+
+    def pont(a, b, n, larg=0.0050):
+        a, b = np.asarray(a), np.asarray(b)
+        tube('acier', lisse([a, a + (b - a) * 0.4 + n * 0.0030, b + n * 0.0014, b + (b - a) * 0.12 + n * 0.0008], 6), 1, 10, haut=n, plat=(larg, 0.0022))
+
+    # grande branche : quatre grands plateaux, deux longues tringles
+    G.axe(0.290, 0.870, 58, d, [(0.294, 0.430), (0.434, 0.560), (0.564, 0.715), (0.719, 0.866)], (0.432, 0.562, 0.717), r=0.0019)
+    G.axe(0.400, 0.860, 84, d - 0.001, [(0.404, 0.600), (0.604, 0.856)], (0.602,), r=0.0017)
+    for h, r in ((0.345, 0.0118), (0.495, 0.0122), (0.650, 0.0126), (0.790, 0.0118)):
+        G.plateau(h, 8, r, H, chem='grenadille')
+        G.bras(h, 58, d, h, 8, r, H, 0.0058)
+    # si bémol grave, sur le bonnet
+    G.plateau(0.2050, 62, 0.0110, H, chem='grenadille')
+    G.ruban([(0.2050, 62, 0.0075), (0.232, 62, 0.0092), (0.270, 60, 0.0098), (0.300, 58, d)], [0.0052, 0.0044, 0.0044, 0.0050], 0.0024)
+    # spatules du pouce gauche, derrière
+    G.axe(0.660, 0.850, 150, d, [(0.664, 0.750), (0.754, 0.846)], (0.752,), r=0.0017)
+    for h, a in ((0.700, 178), (0.728, 184), (0.770, 176), (0.806, 184)):
+        G.ruban([(h, 150, d), (h + 0.006, (150 + a) / 2, 0.0120), (h + 0.010, a, 0.0125), (h + 0.022, a, 0.0110)], [0.0042, 0.0050, 0.0120, 0.0110], 0.0024)
+
+    # petite branche : petites clés, tringle, clés du pouce
+    P.axe(0.045, 0.176, -58, d - 0.002, [(0.049, 0.108), (0.112, 0.172)], (0.110,), r=0.0016)
+    for h, a, r in ((0.066, -10, 0.0060), (0.112, 6, 0.0064), (0.156, -12, 0.0066)):
+        P.plateau(h, a, r, H - 0.0006, chem='grenadille')
+        P.bras(h, -58, d - 0.002, h, a, r, H - 0.0006, 0.0040)
+    P.axe(0.190, 0.470, -82, d, [(0.194, 0.330), (0.334, 0.466)], (0.332,), r=0.0017)
+    P.plateau(0.432, -50, 0.0078, H + 0.004, chem='grenadille')
+    P.bras(0.432, -82, d, 0.432, -50, 0.0078, H + 0.004, 0.0044)
+    P.ruban([(0.300, -82, d), (0.296, -66, 0.0150), (0.290, -48, 0.0170), (0.282, -42, 0.0165)], [0.0040, 0.0046, 0.0090, 0.0096], 0.0022)
+    P.axe(0.150, 0.430, 196, d - 0.001, [(0.154, 0.290), (0.294, 0.426)], (0.292,), r=0.0016)
+    for h, a in ((0.300, 172), (0.332, 168), (0.366, 172)):
+        P.ruban([(h, 196, d), (h + 0.004, 184, 0.0115), (h + 0.008, a, 0.0112), (h + 0.020, a, 0.0100)], [0.0040, 0.0050, 0.0110, 0.0100], 0.0023)
+
+    # culasse, devant : deux trous de doigts, sol, fa grave et la bémol, spatules de l'auriculaire
+    for h, r in ((0.066, 0.0052), (0.118, 0.0056)):
+        q = Cg.p(h, 0)
+        tour('acier', [(r + 0.0034, -0.002), (r + 0.0034, 0.0016), (r + 0.0022, 0.0026), (r, 0.0020)], q, Z_, 30)
+        tour('trou', [(r + 0.0001, -0.002), (r + 0.0001, 0.0021)], q, Z_, 24)
+    Cm.axe(0.045, 0.372, 0, d, [(0.049, 0.150), (0.154, 0.238), (0.242, 0.368)], (0.152, 0.240), r=0.0020)
+    for C, h, r in ((Cg, 0.182, 0.0118), (Cd, 0.205, 0.0128), (Cd, 0.300, 0.0168), (Cg, 0.322, 0.0112)):
+        C.plateau(h, 0, r, H, chem='grenadille')
+        som = C.p(h, 0, H + 0.0018 * r / 0.008)
+        bord = som + V(math.copysign(r * 0.55, -C.o[0]), 0, 0)
+        pont(Cm.p(h, 0, d), bord, Z_, 0.0062)
+    for h in (0.118,):
+        pont(Cm.p(h, 0, d), Cg.p(h, 0, 0.0030) + X_ * 0.0085, Z_, 0.0050)
+    for h, a, l in ((0.244, -36, 0.0120), (0.262, -36, 0.0120), (0.250, -66, 0.0110), (0.268, -66, 0.0110)):
+        Cg.ruban([(h + 0.030, -20, d - 0.001), (h + 0.016, (a - 20) / 2, 0.0110), (h + 0.004, a, 0.0120), (h - 0.006, a, 0.0108)], [0.0040, 0.0050, l, l * 0.92], 0.0024)
+    # garde de la grande clé de fa
+    q = Cd.p(0.300, 0, 0.0165)
+    tore('acier', q, Z_, 0.0100, 0.0013, 32, 8)
+    for a in (40, 160, 280):
+        v = V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0)
+        tube('acier', lisse([q + v * 0.0100, q + v * 0.0180 - Z_ * 0.0020, Cd.p(0.300, 0) + v * 0.0215 - Z_ * (0.0040 + 0.012 * max(0, v[0]))], 6), 0.0013, 8)
+    # flanc droit et dos : mi grave, si bémol, tringles
+    Cd.axe(0.060, 0.360, 74, d, [(0.064, 0.200), (0.204, 0.356)], (0.202,), r=0.0018)
+    Cd.plateau(0.110, 104, 0.0100, H, chem='grenadille')
+    Cd.bras(0.110, 74, d, 0.110, 104, 0.0100, H, 0.0050)
+    Cm.axe(0.060, 0.330, 180, d, [(0.064, 0.180), (0.184, 0.326)], (0.182,), r=0.0019)
+    for C, h, r in ((Cd, 0.130, 0.0140), (Cg, 0.150, 0.0100), (Cg, 0.225, 0.0110), (Cd, 0.265, 0.0125)):
+        C.plateau(h, 180, r, H, chem='grenadille')
+        som = C.p(h, 180, H + 0.0018 * r / 0.008)
+        pont(Cm.p(h, 180, d), som + V(math.copysign(r * 0.55, -C.o[0]), 0, 0), -Z_, 0.0056)
+    # repose-main
+    tour('acier', [(0.0060, -0.002), (0.0060, 0.0050), (0.0040, 0.0060)], Cg.p(0.155, -88), Cg.n(-88), 20)
+    tube('palissandre', lisse([Cg.p(0.155, -88, 0.004), Cg.p(0.150, -84, 0.020), Cg.p(0.138, -62, 0.032), Cg.p(0.128, -42, 0.036)], 7), 1, 14, haut=Y_, plat=(0.0160, 0.0085))
+
+    # ---- bocal et anche double
+    o = V(-e, Yp, 0)
+    tour('liege', [(0.0064, -0.004), (0.0064, 0.0080), (0.0056, 0.0090)], o, Y_, 28)
+    C_ = lisse([o + V(*p) for p in ((0, 0.004, 0), (0, 0.040, 0), (-0.006, 0.078, 0.004), (-0.028, 0.108, 0.014), (-0.064, 0.118, 0.028), (-0.104, 0.104, 0.042), (-0.138, 0.076, 0.054), (-0.172, 0.060, 0.066), (-0.210, 0.058, 0.080))], 14)
+    m = len(C_)
+    tube('acier', C_, np.linspace(0.0046, 0.0024, m), 20)
+    i = int(m * 0.20)
+    T = unit(C_[i + 1] - C_[i - 1])
+    tour('acier', [(0.0044, -0.004), (0.0056, -0.003), (0.0056, 0.003), (0.0044, 0.004)], C_[i], T, 24)
+    A, T = C_[-1], unit(C_[-1] - C_[-3])
+    u, w = base(T, Y_)
+    tour('feutre', [(0.0028, -0.010), (0.0040, -0.0085), (0.0043, 0.002), (0.0036, 0.0120)], A, T, 24)
+    for k in range(9):
+        tore('feutre', A + T * (-0.007 + 0.0020 * k), T, 0.0040, 0.0007, 22, 6)
+    BO = []
+    for h, l, ep in ((0.010, 0.0036, 0.0034), (0.020, 0.0046, 0.0031), (0.032, 0.0062, 0.0024), (0.044, 0.0074, 0.0014), (0.052, 0.0077, 0.0007), (0.0535, 0.0074, 0.0003)):
+        BO.append(np.array([A + T * h + w * l * math.cos(x) + u * ep * math.sin(x) for x in np.arange(30) * TAU / 30]))
+    anneaux('roseau', BO)
+    for h in (0.0150, 0.0225):
+        l, ep = np.interp(h, [0.010, 0.020, 0.032], [0.0036, 0.0046, 0.0062]) + 0.0003, np.interp(h, [0.010, 0.020, 0.032], [0.0034, 0.0031, 0.0024]) + 0.0003
+        tube('cles', [A + T * h + w * l * math.cos(x) + u * ep * math.sin(x) for x in np.arange(30) * TAU / 30], 0.0006, 6, ferme=True)
+
+
+INSTRUMENTS = {'flute': flute, 'clarinette': clarinette, 'hautbois': hautbois, 'clarinette-basse': clarinette_basse, 'piccolo': piccolo, 'basson': basson}
 
 if __name__ == '__main__':
     nom = sys.argv[1]

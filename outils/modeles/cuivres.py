@@ -1,6 +1,6 @@
 """Cuivres modélisés par code avec Blender (bpy), exportés en .glb pour le site.
 
-    python cuivres.py trompette|trombone|cor|euphonium|tuba [sortie.glb]
+    python cuivres.py trompette|bugle|trombone|cor|euphonium|tuba [sortie.glb]
 
 Repère : mètres, pavillon vers +X, musicien vers -X, Y vers le haut, main droite du musicien vers +Z.
 """
@@ -231,6 +231,72 @@ def trompette():
     tube('cles', lisse([q, q + V(0.002, 0.010, 0.001), q + V(-0.006, 0.019, 0.002), q + V(-0.018, 0.020, 0.002), q + V(-0.026, 0.012, 0.002), q + V(-0.025, 0.006, 0.002)], 6), 1, 12, haut=V(0, 0, 1), plat=(0.0024, 0.0052))
     # porte-lyre
     tour('cles', [(0.0034, 0), (0.0034, 0.010), (0.0020, 0.0105)], V(0.088, yb - r + 0.001, zl), V(0, -1, 0), 14)
+
+
+# =====================================================================
+#  BUGLE
+# =====================================================================
+def bugle():
+    """comme une trompette en plus rond : tube qui s'élargit tout du long, grand virage arrière, large pavillon"""
+    X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
+    pas, yh, yb, zb = 0.0290, 0.044, -0.082, -0.027
+    for x in (-pas, 0, pas):
+        piston(x, 0, -0.050, 0.052, 0.0115)
+    for x in (-pas / 2, pas / 2):
+        for y in (0.022, -0.004, -0.028):
+            cylindre('laiton', V(x - 0.006, y, 0), V(x + 0.006, y, 0), 0.0060, 18)
+
+    # branche d'embouchure droite, coulisse d'accord serrée par une vis, entrée dans le 1er piston
+    ye = 0.030
+    embouchure(V(-0.172, ye, 0.004), -X)
+    tour('cles', [(0.0050, 0), (0.0068, 0.0006), (0.0068, 0.0060), (0.0060, 0.0072), (0.0060, 0.0150)], V(-0.172, ye, 0.004), X, 28)
+    cylindre('acier', V(-0.160, ye, 0.004), V(-0.112, ye, 0.004), 0.0056, 22)
+    tour('cles', [(0.0058, 0), (0.0076, 0.0006), (0.0076, 0.0100), (0.0064, 0.0112)], V(-0.120, ye, 0.004), X, 30)
+    boite_ = V(-0.1145, ye + 0.0100, 0.004)
+    plaque('cles', rectangle(0.0100, 0.0070, 0.0015), boite_ - Z * 0.0022, Z, Y, 0.0044, 0.0005)
+    cylindre('cles', boite_ + V(0, 0.001, -0.007), boite_ + V(0, 0.001, 0.009), 0.0015, 12)
+    tour('cles', [(0.0020, 0), (0.0046, 0.0006), (0.0046, 0.0032), (0.0020, 0.0038)], boite_ + V(0, 0.001, 0.008), Z, 20)
+    tuyau([V(-0.112, ye, 0.004), V(-0.075, ye, 0.003), V(-pas - 0.008, ye, 0)], [0.0062, 0.0064, 0.0066])
+    virole(V(-pas - 0.0130, ye, 0.0005), X, 0.0066, 0.006)
+
+    # du 3e piston au pavillon : virage avant, branche du bas, grand virage arrière
+    R = (yh - yb) / 2
+    avant = trace([V(pas + 0.006, -0.038, 0), V(0.062, -0.038, -0.004), V(0.112, -0.040, zb), V(0.112, yb, zb), V(0.060, yb, zb)], [0.020, 0.0208, 0.0208], 12)
+    tuyau(avant, np.linspace(0.0064, 0.0076, len(avant)))
+    virole(V(pas + 0.0150, -0.038, 0), X, 0.0064, 0.007)
+    virole(V(0.060, yb, zb), X, 0.0076, 0.009)
+    arr = trace([V(0.060, yb, zb), V(-0.142, yb, zb), V(-0.142, yh, zb), V(-0.070, yh, zb)], R - 0.0005, 18)
+    tuyau(arr, np.linspace(0.0076, 0.0112, len(arr)), n=28)
+    virole(V(-0.070, yh, zb), X, 0.0112, 0.011)
+    ray, surf = pavillon(V(-0.070, yh, zb), X, 0.330, 0.0112, 0.0770, 0.86, haut=Y)
+    logo_tour(surf, 0.235, math.radians(80), 0.054)
+
+    # entretoises et attaches
+    for x in (-0.062, 0.078):
+        entretoise(V(x, yh, zb), ray(x + 0.070) if x > -0.07 else 0.0112, V(x, yb, zb), 0.0078, 0.0021)
+    for x in (-pas, pas):
+        cylindre('cles', V(x, 0.034, -0.0095), V(x, 0.038, zb + 0.008), 0.0023, 12)
+        cylindre('cles', V(x, -0.046, -0.0090), V(x, yb + 0.006, zb + 0.003), 0.0021, 12)
+
+    # coulisses : 1re vers le musicien, 2e sur le côté, 3e vers le pavillon
+    b1 = coulisse(V(-pas - 0.009, 0.008, 0), -X, V(0, -0.026, 0), 0.058, 0.0062, 1, 0.42)
+    coulisse(V(0, 0.012, 0.009), Z, V(0, -0.025, 0), 0.032, 0.0062, 1, 0.40)
+    b3 = coulisse(V(pas + 0.009, 0.014, 0), X, V(0, -0.028, 0), 0.090, 0.0062, 1, 0.52)
+    cylindre('cles', b1 + V(0.002, 0, 0), b1 - X * 0.005, 0.0018, 10)
+    boule('cles', b1 - X * 0.0068, 0.0030)
+    p = V(0, -0.0005, 0.041)
+    cylindre('cles', p, p + Z * 0.004, 0.0018, 10)
+    boule('cles', p + Z * 0.0055, 0.0032)
+    # anneau de la 3e coulisse
+    tore('cles', V(pas + 0.062, 0.000, 0.0158), X, 0.0100, 0.0018, 34, 8)
+    cylindre('cles', b3 - X * 0.002, b3 + X * 0.005, 0.0018, 10)
+    boule('cles', b3 + X * 0.0068, 0.0030)
+    # clés d'eau : virage avant et 3e coulisse
+    cle_eau(V(0.112 + 0.0072, -0.061, zb), X, V(0, 1, 0))
+    # crochet du petit doigt, sur le pavillon
+    q = V(0.052, yh + ray(0.122) - 0.0004, zb + 0.004)
+    tour('cles', [(0.0050, -0.0016), (0.0050, 0.0008), (0.0024, 0.0020)], q, Y, 18)
+    tube('cles', lisse([q, q + V(0.002, 0.010, 0.002), q + V(-0.006, 0.018, 0.006), q + V(-0.018, 0.019, 0.008), q + V(-0.026, 0.011, 0.008), q + V(-0.025, 0.005, 0.008)], 6), 1, 12, haut=Z, plat=(0.0024, 0.0052))
 
 
 # =====================================================================
@@ -543,7 +609,7 @@ def cor():
         entretoise(n * R2 + Z * z, r, n * R, rs[i], 0.0019, perle=False)
 
 
-INSTRUMENTS = {'trompette': trompette, 'trombone': trombone, 'cor': cor,
+INSTRUMENTS = {'trompette': trompette, 'bugle': bugle, 'trombone': trombone, 'cor': cor,
                'euphonium': lambda: grand_cuivre(False), 'tuba': lambda: grand_cuivre(True)}
 
 if __name__ == '__main__':

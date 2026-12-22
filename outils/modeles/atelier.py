@@ -165,6 +165,16 @@ def goutte(l, h, n=28):
     return [(l / 2 * math.sin(a) * (1 - 0.35 * math.cos(a)), h / 2 * math.cos(a)) for a in np.arange(n) * TAU / n]
 
 
+def a_l_echelle(fn, centre, k):
+    """exécute fn() puis agrandit ou réduit ce qu'elle a construit autour de centre"""
+    avant = {m: len(v[0]) for m, v in PIECES.items()}
+    fn()
+    c = np.asarray(centre, dtype=float)
+    for m, (vs, _) in PIECES.items():
+        i = avant.get(m, 0)
+        vs[i:] = [tuple(c + (np.array(p) - c) * k) for p in vs[i:]]
+
+
 # ---- le vrai logo de l'asso, posé en couleurs comme un autocollant
 LOGOS = []          # (genre, points, normales, uv, triangles)
 CADRES = {'marque': (40, 22, 700, 525), 'complet': (0, 0, 727, 780)}  # zones utiles de images/logo.png
