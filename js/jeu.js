@@ -911,8 +911,9 @@
     let fullOn = false;
     function setFull(on) {
         fullOn = on;
+        if (on) sortDeLaPage(stage, true);           // avant tout : retient où en était la page
         stage.classList.toggle('is-full', on);
-        document.documentElement.classList.toggle('parade-full-lock', on);
+        if (!on) sortDeLaPage(stage, false);
         if (on) {
             const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
             if (req && !fsElement()) Promise.resolve(req.call(stage)).catch(() => { });

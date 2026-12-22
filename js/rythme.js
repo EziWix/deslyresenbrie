@@ -307,7 +307,9 @@
         if (!b.width) return;
         const d = Math.min(window.devicePixelRatio || 1, 2.5);
         H = Math.max(690, Math.min(980, W * b.height / b.width));
-        HAUT = plein ? Math.min(44, Math.max(0, (H - 700) * 0.3)) : 0;
+        // marge du haut : de l'air, et au moins la hauteur de l'encoche des iPhone (appli installée)
+        const encoche = parseFloat(getComputedStyle(stage).getPropertyValue('--encoche')) || 0;
+        HAUT = plein ? Math.max(encoche * W / b.width, Math.min(44, Math.max(0, (H - 700) * 0.3))) : 0;
         HORIZON = 168 + HAUT;
         LIGNE = H - 128;
         canvas.closest('.parade-wrap').style.setProperty('--haut', `${HAUT * b.width / W}px`);
@@ -684,8 +686,9 @@
     const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
     function pleinEcran(on) {
         plein = on;
+        if (on) sortDeLaPage(stage, true);           // avant tout : retient où en était la page
         stage.classList.toggle('is-full', on);
-        document.documentElement.classList.toggle('parade-full-lock', on);
+        if (!on) sortDeLaPage(stage, false);
         if (on) {
             const f = stage.requestFullscreen || stage.webkitRequestFullscreen;
             if (f && !fsElement()) Promise.resolve(f.call(stage)).catch(() => { });

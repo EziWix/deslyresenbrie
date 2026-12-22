@@ -5,7 +5,7 @@
 Pour chaque morceau : retire les blancs et les applaudissements du début et de la fin (audio/rythme/<id>.mp3, en mono
 pour ne pas saturer la mémoire des téléphones), suit la pulsation réelle de l'orchestre, même quand le tempo change
 (flux spectral + programmation dynamique, numpy seulement), et place les notes sur les attaques les plus nettes.
-Traiter un seul morceau : python creer-morceaux.py --seul <id> (les autres restent tels quels).
+Traiter un seul morceau : python creer-morceaux.py <id> (les autres restent tels quels).
 Résultat : js/rythme-notes.js. Ajouter un morceau = une ligne dans MORCEAUX.
 """
 import json, os, re, subprocess, sys

@@ -862,7 +862,7 @@ a.chip:hover { background: var(--red); border-color: var(--red); }
 .parade-stage { position: relative; }
 .parade-exit-full { display: none; }
 .parade-stage.is-full, .parade-stage:fullscreen {
-    position: fixed; inset: 0; z-index: 10000; width: 100%; height: 100vh; height: 100dvh;
+    position: fixed; inset: 0; z-index: 10000; width: 100%; height: auto;
     display: flex; align-items: center; justify-content: center; background: var(--ink); padding: 0;
 }
 .parade-stage.is-full .parade-wrap, .parade-stage:fullscreen .parade-wrap {
@@ -875,7 +875,8 @@ a.chip:hover { background: var(--red); border-color: var(--red); }
 }
 .parade-stage.is-full .parade-exit-full:hover, .parade-stage:fullscreen .parade-exit-full:hover { background: rgba(255, 255, 255, .28); }
 html.parade-full-lock, html.parade-full-lock body { overflow: hidden; overscroll-behavior: none; }
-html.parade-full-lock .to-top, html.parade-full-lock .site-header { visibility: hidden; }
+html.parade-full-lock body { background: var(--ink); padding: 0; }
+html.parade-full-lock body > *:not(.parade-stage) { display: none !important; }   /* plus rien ne défile derrière (js/plein-ecran.js) */
 .parade-wrap {
     position: relative; width: 100%; aspect-ratio: 3 / 5;
     border-radius: 26px; overflow: hidden; background: var(--ink);
@@ -1662,8 +1663,9 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 #concertFin { gap: 9px; }
 @media (max-width: 420px) { #concertFin { gap: 6px; } #concertFin .btn { padding-block: 9px; } #concertFin h2 { font-size: 1.5rem; } #concertFin .concert-etoiles { font-size: 1.3rem !important; } #concertMenu h2 span { display: inline; } #concertMenu h2 { font-size: 1.35rem; } }
 /* plein écran : la scène remplit toute la hauteur du téléphone ; Quitter et Pause en haut, hors des pistes */
-#concertStage.is-full .concert-wrap, #concertStage:fullscreen .concert-wrap { width: min(100vw, 60vh); height: min(100vh, 233vw); aspect-ratio: auto; }
-@supports (height: 100dvh) { #concertStage.is-full .concert-wrap, #concertStage:fullscreen .concert-wrap { width: min(100vw, 60dvh); height: min(100dvh, 233vw); } }
+#concertStage { --encoche: env(safe-area-inset-top, 0px); }
+#concertStage.is-full .concert-wrap, #concertStage:fullscreen .concert-wrap { width: min(100%, 60vh); height: min(100%, 233vw); aspect-ratio: auto; }
+@supports (height: 100dvh) { #concertStage.is-full .concert-wrap, #concertStage:fullscreen .concert-wrap { width: min(100%, 60dvh); } }
 #concertStage.is-full .parade-exit-full, #concertStage:fullscreen .parade-exit-full { top: calc(var(--haut, 0px) + 9px); bottom: auto; left: 8px; right: auto; width: 44px; height: 44px; background: rgba(15, 5, 7, .7); }
 #concertStage.is-full .concert-pause-plein, #concertStage:fullscreen .concert-pause-plein { left: auto; right: 8px; }
 #concertStage .parade-exit-full[hidden] { display: none; }
