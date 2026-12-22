@@ -1,4 +1,4 @@
-import json,os,re,subprocess,urllib.request,urllib.parse
+import json,os,re,sys,subprocess,urllib.request,urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, imageio_ffmpeg
 FF=imageio_ffmpeg.get_ffmpeg_exe(); t=json.load(open('arbre.json')); os.makedirs('sons',exist_ok=True)
@@ -8,6 +8,7 @@ R=[('trompette',V,r'Brass/Trumpet/susvib/.*_(A#3|D4|F4|C5|G3)_v2_'),('trombone',
 ('cor',V,r'Brass/F Horn/sus/.*_(D2|F2|A2|C3)_v3_'),('tuba',V,r'Brass/Tuba/sus/.*_(A#1|D2|F2|D#1|F1)_v3_'),
 ('flute',V,r'Woodwinds/Flute/susvib/.*_(A4|C5|E5|C4|E4|A5)_v1_1'),('clarinette',V,r'Woodwinds/Clarinet/susLong/.*_(F3|A#3|D4|F4)_v2_'),
 ('hautbois',V,r'Woodwinds/Oboe/Vib/.*_(A#3|D4|F4)_v3_'),('sax-tenor',W,r'.*Tenor Saxophone/Vibrato/.*_(A#2|C3|D3|E3|F#3|D2|E2|F#2|C2|A#1)_'),
+('basson',V,r'Woodwinds/Bassoon/vib/.*_v2_1'),('piccolo',V,r'Woodwinds/Piccolo/Sus/.*'),('sax-soprano',W,r'.*Saxello/Vibrato/.*'),
 ('contrebasse',V,r'Strings/Solo Contrabass/SusVib/.*_(A1|C#2|E2|F#1|G#1|E1)_v3_'),('piano',W,r'.*Grand Piano, Kawai/Sustains/.*_(A#2|C3|D#3|F#3|D3|F3|A#3|C4|D#4|F#4|F4|D4|A1|C2|D#2|F#2|F2|D#1|F#1|A0|A#1)_v3_'),
 ('xylophone',W,I+r'Xylophone/Hard Mallets/.*_(C5|G5|C6|G4)_ff_'),
 ('timbales',W,M+r'Timpani 1/(Hit/.*_v4_|Roll/.*_v[45]_)'),
@@ -18,6 +19,7 @@ L=[]
 for i,r,x in R:
     p=[q for q in t[r] if q.endswith('.wav') and re.match(x,q)]
     L+=[(i,r,q) for q in p]
+if sys.argv[1:]: L=[e for e in L if e[0] in sys.argv[1:]]
 print(len(L),'fichiers',sum(t[r][q] for _,r,q in L)/1e6,'Mo')
 def freq(x):
     x=x[int(.35*44100):int(.95*44100)]

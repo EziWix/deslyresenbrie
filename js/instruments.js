@@ -297,7 +297,7 @@ function renderGrid() {
    Ajouter un son : déposer le .mp3 et inscrire l'instrument ici. */
 const SONS_VERSION = 1;
 const SONS = new Set(['trompette', 'trombone', 'cor', 'tuba', 'flute', 'clarinette', 'hautbois', 'sax-tenor',
-    'batterie', 'timbales', 'petites-percussions', 'xylophone', 'contrebasse', 'piano']);
+    'batterie', 'timbales', 'petites-percussions', 'xylophone', 'contrebasse', 'piano', 'basson', 'piccolo', 'sax-soprano']);
 const son = new Audio();
 son.preload = 'none';
 let sonDe = null;
