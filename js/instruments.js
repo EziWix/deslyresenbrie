@@ -287,8 +287,29 @@ function renderGrid() {
 
     gridEl.querySelectorAll('.instru-card').forEach(btn => btn.addEventListener('click', () => {
         show(btn.dataset.id);
-        if (window.innerWidth < 960) viewerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        remonteAuModele();
     }));
+}
+
+// Ramène la page sur le modèle 3D. Le navigateur annule parfois un défilement doux pendant un chargement :
+// si la page s'arrête en route on relance, sauf si le visiteur défile lui-même.
+let suiviRemontee = 0;
+['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(e => window.addEventListener(e, () => clearInterval(suiviRemontee), { passive: true }));
+function remonteAuModele() {
+    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    const va = behavior => viewerEl.scrollIntoView({ behavior, block: 'start' });
+    const marge = parseFloat(getComputedStyle(viewerEl).scrollMarginTop) || 0;
+    let avant = window.scrollY, essais = 0;
+    clearInterval(suiviRemontee);
+    va(doux);
+    suiviRemontee = setInterval(() => {
+        if (Math.abs(viewerEl.getBoundingClientRect().top - marge) < 3) return clearInterval(suiviRemontee);
+        if (Math.abs(window.scrollY - avant) < 2) {
+            if (++essais > 2) { clearInterval(suiviRemontee); return va('instant'); }
+            va(doux);
+        }
+        avant = window.scrollY;
+    }, 350);
 }
 
 /* ---------- Bouton « Écouter » ----------
