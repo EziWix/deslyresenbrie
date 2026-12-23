@@ -1730,3 +1730,7 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .rejoindre-geant:hover .rejoindre-fleche i { translate: 5px 0; }
 .rejoindre-fleche i { transition: translate .2s; margin-left: 4px; }
 @media (max-width: 900px) { .projet-grille { grid-template-columns: 1fr; gap: 34px; } .rejoindre-geant { padding: 38px 22px; } }
+.adh-deja { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; margin: 0 0 26px; font-weight: 600; }
+.adh-deja[hidden] { display: none; }
+.adh-merci p + div, .adh-merci #adhVirement p + p { margin-top: 14px; }
+.adh-payer { font-size: 1.1rem; padding: 17px 28px; }

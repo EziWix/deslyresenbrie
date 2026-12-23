@@ -14,6 +14,9 @@
     const error = document.getElementById('loginError');
     const btn = form.querySelector('button[type="submit"]');
 
+    const pourCotisation = location.hash === '#cotisation';
+    document.getElementById('loginCotisation').hidden = !pourCotisation;
+
     const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 
@@ -42,6 +45,9 @@
             content.querySelectorAll('.members-panel').forEach(p =>
                 p.classList.toggle('active', p.id === 'tab-' + tab.dataset.tab));
         }));
+
+        // arrivée par un bouton « Régler ma cotisation » : le RIB est dans l'onglet Documents
+        if (pourCotisation) content.querySelector('.members-tab[data-tab="documents"]')?.click();
 
         // Dates passées : retirées du planning et des répétitions (date locale, pas UTC)
         const now = new Date();

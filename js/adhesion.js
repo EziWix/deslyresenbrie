@@ -126,6 +126,8 @@
             $('adhPrenom').textContent = envoi.prenom;
             $('adhReglement').textContent = { 'Chèque': 'par chèque', 'Espèces': 'en espèces', 'Virement': 'par virement' }[envoi.reglement];
             form.reset(); traits = []; dessine();
+            $('adhVirement').hidden = envoi.reglement !== 'Virement';
+            $('adhDeja').hidden = true;
             form.hidden = true;
             const merci = $('adhMerci'); merci.hidden = false; merci.focus({ preventScroll: true }); merci.scrollIntoView({ block: 'center' });
         } catch (err) {
