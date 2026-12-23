@@ -1745,3 +1745,4 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .members-payer small { font-size: .88rem; font-weight: 500; }
 .copier-iban { margin-top: 18px; }
 #tab-cotisation { scroll-margin-top: 110px; }
+.adh-niveau { display: flex; gap: 12px; align-items: center; justify-content: center; max-width: 760px; margin: 0 auto 22px; padding: 14px 18px; border-radius: 14px; background: rgba(227, 19, 31, .08); } .adh-niveau i { color: var(--red); }
