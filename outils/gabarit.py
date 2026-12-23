@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-VERSION = 102  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
+VERSION = 104  # à incrémenter quand style.css, data.js ou main.js changent (cache des navigateurs)
 
 NAV = [
     ("index.html", "fa-house", "Accueil"),
@@ -35,6 +35,7 @@ ONGLETS = [
 ]
 PLUS = [
     ("association.html", "fa-people-group", "L'association", "Le projet, le bureau, nous rejoindre"),
+    ("adhesion.html", "fa-file-signature", "Adhérer", "Remplir sa fiche en ligne"),
     ("publicites.html", "fa-bullhorn", "Publicités", "Les concerts de nos amis musiciens"),
     ("instruments.html", "fa-drum", "Instruments", "Nos 23 instruments en 3D"),
     ("galerie.html", "fa-images", "Galerie", "Photos des concerts et répétitions"),
@@ -122,6 +123,7 @@ def header(page):
 {links}
                 <span class="nav-actions">
                     <a href="membres.html" class="nav-btn nav-btn-ghost{act('membres.html')}"><i class="fas fa-lock"></i> Membres</a>
+                    <a href="adhesion.html" class="nav-btn nav-btn-clair{act('adhesion.html')}"><i class="fas fa-file-signature"></i> Adhérer</a>
                     <a href="contact.html" class="nav-btn nav-btn-primary{act('contact.html')}"><i class="fas fa-envelope"></i> Contact</a>
                 </span>
             </nav>
@@ -152,6 +154,8 @@ def footer(extra_scripts, page=""):
                     <h4>Navigation</h4>
                     <ul>
                         <li><a href="association.html">L'association</a></li>
+                        <li><a href="adhesion.html">Adhérer</a></li>
+                        <li><a href="reglement.html">Règlement intérieur</a></li>
                         <li><a href="publicites.html">Publicités</a></li>
                         <li><a href="instruments.html">Instruments</a></li>
                         <li><a href="agenda.html">Agenda</a></li>
@@ -192,7 +196,7 @@ def footer(extra_scripts, page=""):
 """
 
 
-PAGES = "agenda|appli|association|contact|galerie|instruments|jeu|livre-dor|membres|publicites|rythme"
+PAGES = "adhesion|agenda|appli|association|contact|galerie|instruments|jeu|livre-dor|membres|publicites|reglement|rythme"
 
 
 def clean_links(html):
@@ -221,7 +225,7 @@ SW = r"""/* Service worker de l'application Des Lyres en Brie : généré par ou
    - css / js / images / polices : servis depuis le cache, rafraîchis en arrière-plan
    - jamais en cache : sons (mp3), et tout ce qui n'est pas le site ou ses polices (GitHub, Google, billetteries…) */
 const CACHE = 'dlb-v__VERSION__';
-const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'rythme', 'livre-dor', 'publicites', 'contact', 'membres', 'appli'];
+const PAGES = ['./', 'agenda', 'association', 'instruments', 'galerie', 'jeu', 'rythme', 'livre-dor', 'publicites', 'contact', 'adhesion', 'reglement', 'membres', 'appli'];
 const FICHIERS = ['css/style.css?v=__VERSION__', 'js/data.js?v=__VERSION__', 'js/main.js?v=__VERSION__', 'js/noel.js?v=__VERSION__', 'js/notifs.js?v=__VERSION__',
     'images/logo.webp', 'images/logo-mark.png', 'images/appli/icon-192.png', 'images/appli/badge-96.png', 'manifest.webmanifest'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];

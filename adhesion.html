@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adhésion - Des Lyres en Brie</title>
+    <meta name="description" content="Remplir en ligne le bulletin d'adhésion de l'association Des Lyres en Brie.">
+    <meta name="theme-color" content="#16090b">
+    <meta property="og:title" content="Adhésion - Des Lyres en Brie">
+    <meta property="og:description" content="Remplir en ligne le bulletin d'adhésion de l'association Des Lyres en Brie.">
+    <meta property="og:image" content="images/logo.png">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Des Lyres">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css?v=104">
+    <script>(function(){try{var d=document.documentElement,s=sessionStorage,q=location.search;if(/[?&]apercu-appli=non/.test(q))s.removeItem('apercu-appli');else if(/[?&]apercu-appli/.test(q))s.setItem('apercu-appli','1');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||s.getItem('apercu-appli')==='1'){d.classList.add('en-appli');var v=document.querySelector('meta[name=viewport]');if(v)v.content+=', viewport-fit=cover';}}catch(e){}})();</script>
+</head>
+<body>
+    <div class="scroll-progress" id="scrollProgress"></div>
+    <header class="site-header" id="header">
+        <div class="header-inner">
+            <a href="./" class="logo" aria-label="Des Lyres en Brie - accueil">
+                <img class="logo-mark" src="images/logo-mark.png" alt="" width="57" height="42">
+                <span class="logo-text">Des Lyres <em>en Brie</em></span>
+            </a>
+            <nav class="main-nav" id="mainNav">
+                <a href="./" class="nav-link"><i class="fas fa-house"></i> Accueil</a>
+                <a href="association" class="nav-link"><i class="fas fa-people-group"></i> L'association</a>
+                <a href="publicites" class="nav-link"><i class="fas fa-bullhorn"></i> Publicités</a>
+                <a href="instruments" class="nav-link"><i class="fas fa-drum"></i> Instruments</a>
+                <a href="agenda" class="nav-link"><i class="fas fa-calendar-days"></i> Agenda</a>
+                <a href="galerie" class="nav-link"><i class="fas fa-images"></i> Galerie</a>
+                <a href="livre-dor" class="nav-link"><i class="fas fa-feather-pointed"></i> Livre d'or</a>
+                <a href="jeu" class="nav-link"><i class="fas fa-gamepad"></i> Jeux</a>
+                <span class="nav-actions">
+                    <a href="membres" class="nav-btn nav-btn-ghost"><i class="fas fa-lock"></i> Membres</a>
+                    <a href="adhesion" class="nav-btn nav-btn-clair active"><i class="fas fa-file-signature"></i> Adhérer</a>
+                    <a href="contact" class="nav-btn nav-btn-primary"><i class="fas fa-envelope"></i> Contact</a>
+                </span>
+            </nav>
+            <button class="hamburger" id="hamburger" aria-label="Ouvrir le menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-banner wave-bottom">
+            <div class="container">
+                <h1>Adhésion</h1>
+                <p>Remplissez votre bulletin en ligne, il nous arrive directement.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Saison <span id="adhSaison"></span></span>
+                    <h2 class="section-title">Bulletin <span>d'adhésion</span></h2>
+                </div>
+                <form class="form adh-form" id="adhesionForm" novalidate>
+                    <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+                    <fieldset>
+                        <legend>Adhérent</legend>
+                        <div class="form-row">
+                            <div class="field" data-champ="nom">
+                                <label for="adh-nom">Nom *</label>
+                                <input id="adh-nom" name="nom" type="text" autocomplete="family-name" maxlength="60">
+                            </div>
+                            <div class="field" data-champ="prenom">
+                                <label for="adh-prenom">Prénom *</label>
+                                <input id="adh-prenom" name="prenom" type="text" autocomplete="given-name" maxlength="60">
+                            </div>
+                        </div>
+                        <div class="field" data-champ="naissance">
+                                <label for="adh-naissance">Date de naissance *</label>
+                                <input id="adh-naissance" name="naissance" type="date" autocomplete="bday" min="1900-01-01">
+                            </div>
+                        <div class="field" data-champ="adresse">
+                                <label for="adh-adresse">Adresse *</label>
+                                <input id="adh-adresse" name="adresse" type="text" autocomplete="street-address" maxlength="120">
+                            </div>
+                        <div class="form-row">
+                            <div class="field" data-champ="cp">
+                                <label for="adh-cp">Code postal *</label>
+                                <input id="adh-cp" name="cp" type="text" autocomplete="postal-code" inputmode="numeric" maxlength="6">
+                            </div>
+                            <div class="field" data-champ="ville">
+                                <label for="adh-ville">Ville *</label>
+                                <input id="adh-ville" name="ville" type="text" autocomplete="address-level2" maxlength="60">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="field" data-champ="telephone">
+                                <label for="adh-telephone">Téléphone *</label>
+                                <input id="adh-telephone" name="telephone" type="tel" autocomplete="tel" maxlength="30">
+                            </div>
+                            <div class="field" data-champ="email">
+                                <label for="adh-email">E-mail *</label>
+                                <input id="adh-email" name="email" type="email" autocomplete="email" maxlength="120">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="field" data-champ="instrument">
+                                <label for="adh-instrument">Instrument *</label>
+                                <input id="adh-instrument" name="instrument" type="text" maxlength="80">
+                            </div>
+                            <div class="field" data-champ="serie">
+                                <label for="adh-serie">N° de série de l'instrument <span class="facultatif">(facultatif)</span></label>
+                                <input id="adh-serie" name="serie" type="text" maxlength="60">
+                            </div>
+                        </div>
+                    </fieldset>
+                    <fieldset data-champ="formations">
+                        <legend>Formation(s) choisie(s) *</legend>
+                        <div class="adh-choix">
+                                <label><input type="checkbox" name="formations" value="Orchestre d'harmonie"> Orchestre d'harmonie</label>
+                                <label><input type="checkbox" name="formations" value="Marching band"> Marching band</label>
+                                <label><input type="checkbox" name="formations" value="Fanfare"> Fanfare</label>
+                            </div>
+                    </fieldset>
+                    <fieldset data-champ="reglement">
+                        <legend>Cotisation annuelle : 30 € *</legend>
+                        <p>Je réglerai par :</p>
+                        <div class="adh-choix">
+                                <label><input type="radio" name="reglement" value="Chèque"> Chèque</label>
+                                <label><input type="radio" name="reglement" value="Espèces"> Espèces</label>
+                                <label><input type="radio" name="reglement" value="Virement"> Virement</label>
+                            </div>
+                    </fieldset>
+                    <fieldset data-champ="image">
+                        <legend>Droit à l'image *</legend>
+                        <p>J'autorise l'association <strong>Des Lyres en Brie</strong> à utiliser les photographies ou vidéos sur lesquelles je peux apparaître, réalisées dans le cadre de ses activités, pour sa communication.</p>
+                        <div class="adh-choix">
+                                <label><input type="radio" name="image" value="Oui"> Oui</label>
+                                <label><input type="radio" name="image" value="Non"> Non</label>
+                            </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Engagement</legend>
+                        <p><a href="reglement" target="_blank" rel="noopener" class="btn btn-outline adh-lire"><i class="fas fa-book-open"></i> Lire le règlement intérieur</a></p>
+                        <div data-champ="engagement">
+                            <label class="adh-accord"><input type="checkbox" name="engagement"> <span>Je reconnais avoir pris connaissance du règlement intérieur de l'association <strong>Des Lyres en Brie</strong> et m'engage à le respecter. *</span></label>
+                        </div>
+                        <div class="field" data-champ="responsable" id="adhMineur" hidden>
+                                <label for="adh-responsable">Adhérent mineur : nom et prénom du représentant légal *</label>
+                                <input id="adh-responsable" name="responsable" type="text" maxlength="80">
+                                <p class="adh-note">C'est le représentant légal qui lit le règlement, choisit pour le droit à l'image et signe.</p>
+                            </div>
+                        <div class="field" data-champ="faitA">
+                                <label for="adh-faitA">Fait à *</label>
+                                <input id="adh-faitA" name="faitA" type="text" maxlength="60">
+                            </div>
+                        <p>Le <strong id="adhDate"></strong></p>
+                        <div class="field" data-champ="signature">
+                            <strong id="adhSignLabel">Signature *</strong>
+                            <div class="adh-signature"><canvas id="adhSignature" role="img" aria-labelledby="adhSignLabel"></canvas></div>
+                            <button type="button" class="adh-effacer" id="adhEffacer">Effacer la signature</button>
+                        </div>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-paper-plane"></i> Envoyer ma fiche d'adhésion</button>
+                    <div class="form-status" id="adhStatut" role="status"></div>
+                    <p class="adh-note">Ces informations servent uniquement à gérer votre adhésion. Elles sont envoyées par mail à l'association et ne sont pas enregistrées sur le site. Pour les consulter, les corriger ou les faire supprimer : <a href="mailto:contact@deslyresenbrie.fr">contact@deslyresenbrie.fr</a>.</p>
+                </form>
+                <div class="form adh-merci" id="adhMerci" tabindex="-1" hidden>
+                    <i class="fas fa-circle-check"></i>
+                    <h3>Merci <span id="adhPrenom"></span>, votre fiche est envoyée !</h3>
+                    <p>L'association a reçu votre bulletin rempli et signé. Il reste à régler la cotisation de 30 € <span id="adhReglement"></span>.</p>
+                    <p><a href="agenda" class="btn btn-primary"><i class="fas fa-calendar-days"></i> Voir l'agenda</a></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer wave-top">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-about">
+                    <a href="./" aria-label="Des Lyres en Brie - accueil"><img class="footer-logo" src="images/logo.webp" alt="Des Lyres en Brie" width="150" height="186" loading="lazy"></a>
+                    <p>Association musicale loi 1901 née en Brie : nous faisons vivre la musique ici et partout où l'on nous invite.</p>
+                    <div class="socials">
+                        <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4>Navigation</h4>
+                    <ul>
+                        <li><a href="association">L'association</a></li>
+                        <li><a href="adhesion">Adhérer</a></li>
+                        <li><a href="reglement">Règlement intérieur</a></li>
+                        <li><a href="publicites">Publicités</a></li>
+                        <li><a href="instruments">Instruments</a></li>
+                        <li><a href="agenda">Agenda</a></li>
+                        <li><a href="galerie">Galerie</a></li>
+                        <li><a href="livre-dor">Livre d'or</a></li>
+                        <li><a href="jeu">La Grande Parade</a></li>
+                        <li><a href="rythme">Le Grand Concert</a></li>
+                        <li><a href="membres">Espace membres</a></li>
+                        <li><a href="appli">Installer l'appli</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><a href="mailto:contact@deslyresenbrie.fr"><i class="far fa-envelope"></i> contact@deslyresenbrie.fr</a></li>
+                        <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Rue+des+Carri%C3%A8res+77169+Boissy-le-Ch%C3%A2tel" target="_blank" rel="noopener"><i class="fas fa-location-dot"></i> Rue des Carrières<br>77169 Boissy-le-Châtel</a></li>
+                        <li><a href="contact"><i class="fas fa-paper-plane"></i> Nous écrire</a></li>
+                        <li class="notifs-li" hidden><button type="button" class="app-install-link notifs-lien" data-notifs="public"></button></li>
+                        <li class="app-install-li" hidden><button type="button" class="app-install-link" data-app-install><i class="fas fa-mobile-screen-button"></i> Installer l'appli</button></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>&copy; <span class="year"></span> Des Lyres en Brie</span>
+                <span>Fait avec <i class="fas fa-heart"></i> et beaucoup de musique</span>
+            </div>
+        </div>
+    </footer>
+
+    <button class="to-top" id="toTop" type="button" aria-label="Revenir en haut de la page"><i class="fas fa-arrow-up"></i></button>
+
+    <div class="app-sheet" id="appSheet" aria-hidden="true">
+        <div class="app-sheet-fond" data-app-fermer></div>
+        <div class="app-sheet-panel" role="dialog" aria-label="Plus de pages">
+            <span class="app-sheet-poignee"></span>
+            <a class="app-row" href="association"><i class="fas fa-people-group"></i><span><strong>L'association</strong><small>Le projet, le bureau, nous rejoindre</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row active" href="adhesion"><i class="fas fa-file-signature"></i><span><strong>Adhérer</strong><small>Remplir sa fiche en ligne</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="publicites"><i class="fas fa-bullhorn"></i><span><strong>Publicités</strong><small>Les concerts de nos amis musiciens</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="instruments"><i class="fas fa-drum"></i><span><strong>Instruments</strong><small>Nos 23 instruments en 3D</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="galerie"><i class="fas fa-images"></i><span><strong>Galerie</strong><small>Photos des concerts et répétitions</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="livre-dor"><i class="fas fa-feather-pointed"></i><span><strong>Livre d'or</strong><small>Vos messages</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <a class="app-row" href="contact"><i class="fas fa-envelope"></i><span><strong>Contact</strong><small>Nous écrire, nous trouver</small></span><i class="fas fa-chevron-right app-row-chev"></i></a>
+            <button type="button" class="app-row app-row-notifs" data-notifs="public"></button>
+        </div>
+    </div>
+    <nav class="app-tabs" aria-label="Navigation de l'application">
+        <a class="app-tab" href="./"><i class="fas fa-house"></i><span>Accueil</span></a>
+        <a class="app-tab" href="agenda"><i class="fas fa-calendar-days"></i><span>Agenda</span></a>
+        <a class="app-tab" href="jeu"><i class="fas fa-gamepad"></i><span>Jeux</span></a>
+        <a class="app-tab" href="membres"><i class="fas fa-user-group"></i><span>Membres</span></a>
+        <button type="button" class="app-tab active" data-app-plus aria-expanded="false"><i class="fas fa-ellipsis"></i><span>Plus</span></button>
+    </nav>
+
+    <script src="js/data.js?v=104"></script>
+    <script src="js/noel.js?v=104"></script>
+    <script src="js/notifs.js?v=104"></script>
+    <script src="js/adhesion.js?v=1"></script>
+    <script src="js/main.js?v=104"></script>
+</body>
+</html>
