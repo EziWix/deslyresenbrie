@@ -118,10 +118,8 @@
                 engagement: true, signature: traits.map(t => [...t]), piege: form.elements.botcheck.checked ? 1 : 0 };
             ['nom', 'prenom', 'naissance', 'adresse', 'ville', 'telephone', 'email', 'instrument', 'serie', 'faitA'].forEach(n => { envoi[n] = valeur(n); });
             envoi.responsable = mineur() ? valeur('responsable') : '';
-            // pour l'instant, toutes les fiches vont à l'adresse MAIL_ESSAI du script Google (objet « [ESSAI] »).
-            // Pour les recevoir à contact@ : mettre VERS_CONTACT à true (l'aperçu et ?essai restent des essais).
-            const VERS_CONTACT = false;
-            if (!VERS_CONTACT || location.hostname === 'localhost' || new URLSearchParams(location.search).has('essai')) envoi.essai = true;
+            // aperçu sur l'ordinateur ou page ouverte avec ?essai : fiche d'essai, pas envoyée à contact@
+            if (location.hostname === 'localhost' || new URLSearchParams(location.search).has('essai')) envoi.essai = true;
             envoi.cp = valeur('cp').replace(/\s/g, '');
             const r = await (await fetch(SCRIPT, { method: 'POST', body: JSON.stringify(envoi) })).json();
             if (!r.ok || !r.adhesion) throw new Error('refus:' + (r.adhesion === undefined && r.ok ? '' : r.erreur || ''));
