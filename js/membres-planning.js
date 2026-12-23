@@ -249,9 +249,27 @@ window.DLBPlanning = (() => {
        Chaque fiche : { id, onglet: 'planning'|'documents', titre, icone,
        fin: 'AAAA-MM-JJ' facultatif (cachée aux membres après), html }
        ========================================================= */
-    const ONGLETS = { planning: 'Planning', documents: 'Documents' };
+    const ONGLETS = { planning: 'Planning', documents: 'Documents', cotisation: 'Cotisation' };
+    const FICHE_RIB = '<p>Faites un virement avec ces informations :</p><ul><li><strong>Titulaire du compte :</strong> à compléter</li><li><strong>IBAN :</strong> à compléter</li><li><strong>BIC :</strong> à compléter</li><li><strong>Montant :</strong> 30 €</li><li><strong>Texte du virement :</strong> Adhésion + votre nom et prénom</li></ul>';
+    // Cherche l'IBAN écrit dans une fiche. Il n'est proposé à la copie que s'il est complet et juste
+    // (clé de contrôle : reste 1 dans la division par 97 ; 27 caractères pour la France).
+    const ibanJuste = n => n.length >= 15 && n.length <= 34 && (!n.startsWith('FR') || n.length === 27)
+        && [...n.slice(4) + n.slice(0, 4)].reduce((r, c) => Number(r + String(parseInt(c, 36))) % 97, 0) === 1;
+    function trouverIban(element) {
+        const copie = element.cloneNode(true);
+        copie.querySelectorAll('li, p, div, h4, td, th, br').forEach(x => { x.before('\n'); x.after('\n'); });
+        let presque = false;
+        for (const ligne of copie.textContent.split('\n')) {
+            const m = /[A-Z]{2}\d{2}[ \u00a0]?[A-Z0-9][A-Z0-9 \u00a0]{8,}/.exec(ligne);
+            if (!m) continue;
+            const n = m[0].replace(/\s/g, '');
+            if (ibanJuste(n)) return { iban: n };
+            presque = true;
+        }
+        return presque ? { faux: true } : null;
+    }
     const ICONES = [['fa-star', 'Concert'], ['fa-file-lines', 'Document'], ['fa-circle-info', 'Info'], ['fa-list-check', 'À faire'],
-        ['fa-music', 'Musique'], ['fa-bullhorn', 'Annonce'], ['fa-bus', 'Déplacement'], ['fa-shirt', 'Tenue']];
+        ['fa-music', 'Musique'], ['fa-bullhorn', 'Annonce'], ['fa-bus', 'Déplacement'], ['fa-shirt', 'Tenue'], ['fa-building-columns', 'Banque']];
 
     // Nettoyage du contenu : seules des balises de mise en forme sont gardées
     const BALISES = new Set(['H4', 'P', 'BR', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'U', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'DIV', 'SPAN', 'I']);
@@ -314,6 +332,20 @@ window.DLBPlanning = (() => {
                     <div class="fiche-contenu">${nettoyer(f.html)}</div>
                 </div>`).join('') + (write ? `<button type="button" class="btn btn-outline fiche-ajout" data-onglet="${onglet}"><i class="fas fa-plus"></i> Ajouter une fiche dans « ${ONGLETS[onglet]} »</button>` : '');
             if (onglet === 'documents' && !liste.length && !write) zone.innerHTML = '<div class="members-box fiche"><p class="members-empty"><i class="fas fa-hourglass-half"></i> Aucun document pour le moment.</p></div>';
+            if (onglet === 'cotisation') {
+                if (!liste.length && !write) zone.innerHTML = '<div class="members-box fiche"><p class="members-empty"><i class="fas fa-hourglass-half"></i> Le RIB sera bientôt affiché ici. En attendant, écrivez à <a href="mailto:contact@deslyresenbrie.fr">contact@deslyresenbrie.fr</a>.</p></div>';
+                zone.querySelectorAll('.fiche-contenu').forEach(c => {
+                    const trouve = trouverIban(c);
+                    if (trouve && trouve.faux && write) c.insertAdjacentHTML('afterend', '<p class="ed-statut erreur"><i class="fas fa-triangle-exclamation"></i> Cet IBAN n\'est pas valide : vérifiez les chiffres.</p>');
+                    if (!trouve || !trouve.iban) return;
+                    c.insertAdjacentHTML('afterend', '<button type="button" class="btn btn-primary copier-iban"><i class="fas fa-copy"></i> <span>Copier l\'IBAN</span></button>');
+                    const b = c.nextElementSibling, texte = b.querySelector('span');
+                    b.addEventListener('click', async () => {
+                        try { await navigator.clipboard.writeText(trouve.iban); texte.textContent = 'IBAN copié !'; } catch { texte.textContent = 'Copie impossible : sélectionnez le numéro'; }
+                        setTimeout(() => { texte.textContent = "Copier l'IBAN"; }, 2500);
+                    });
+                });
+            }
             if (!write) return;
             zone.querySelectorAll('.fiche[data-fiche]').forEach(box => {
                 box.classList.add('bloc-editable');
@@ -322,6 +354,7 @@ window.DLBPlanning = (() => {
             });
             zone.querySelector('.fiche-ajout').addEventListener('click', () => {
                 const nouvelle = { id: 'f' + Date.now().toString(36), onglet, titre: '', icone: onglet === 'planning' ? 'fa-star' : 'fa-file-lines', html: '<p></p>' };
+                if (onglet === 'cotisation') Object.assign(nouvelle, { titre: 'Régler ma cotisation', icone: 'fa-building-columns', html: FICHE_RIB });
                 const box = document.createElement('div');
                 box.className = 'members-box fiche';
                 zone.querySelector('.fiche-ajout').before(box);

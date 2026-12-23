@@ -1734,3 +1734,14 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .adh-deja[hidden] { display: none; }
 .adh-merci p + div, .adh-merci #adhVirement p + p { margin-top: 14px; }
 .adh-payer { font-size: 1.1rem; padding: 17px 28px; }
+
+/* ---------- Espace membres : bouton « Régler ma cotisation » ---------- */
+.members-tab.members-payer { display: flex; align-items: center; gap: 18px; width: 100%; max-width: 560px; margin: 0 auto 26px; padding: 18px 24px; border-radius: 20px; text-align: left; background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 6px 0 var(--red-sh); }
+.members-tab.members-payer.active { background: var(--red-sh); border-color: var(--red-sh); box-shadow: none; }
+.members-payer i { margin: 0; font-size: 1.5rem; flex: none; }
+.members-payer i:last-child { font-size: 1.1rem; margin-left: auto; }
+.members-payer span { display: grid; min-width: 0; }
+.members-payer strong { font: 400 1.25rem/1.2 var(--font-title); }
+.members-payer small { font-size: .88rem; font-weight: 500; }
+.copier-iban { margin-top: 18px; }
+#tab-cotisation { scroll-margin-top: 110px; }

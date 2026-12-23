@@ -38,6 +38,16 @@
         loginSection.hidden = true;
         membersSection.hidden = false;
 
+        // Gros bouton « Régler ma cotisation » au-dessus des onglets ; le RIB est une fiche modifiable en mode éditeur (js/membres-planning.js)
+        const barre = content.querySelector('.members-tabs');
+        barre.insertAdjacentHTML('beforebegin', `
+            <button type="button" class="members-tab members-payer" data-tab="cotisation">
+                <i class="fas fa-building-columns"></i>
+                <span><strong>Régler ma cotisation</strong><small>30 € par an, par virement</small></span>
+                <i class="fas fa-arrow-right"></i>
+            </button>`);
+        barre.insertAdjacentHTML('afterend', '<div class="members-panel" id="tab-cotisation"><div class="fiches-zone"></div></div>');
+
         // Onglets
         const tabs = content.querySelectorAll('.members-tab');
         tabs.forEach(tab => tab.addEventListener('click', () => {
@@ -46,8 +56,10 @@
                 p.classList.toggle('active', p.id === 'tab-' + tab.dataset.tab));
         }));
 
-        // arrivée par un bouton « Régler ma cotisation » : le RIB est dans l'onglet Documents
-        if (pourCotisation) content.querySelector('.members-tab[data-tab="documents"]')?.click();
+        content.querySelector('.members-payer').addEventListener('click', () => document.getElementById('tab-cotisation').scrollIntoView({ block: 'start' }));
+
+        // arrivée par un bouton « Régler ma cotisation » du site
+        if (pourCotisation) content.querySelector('.members-payer').click();
 
         // Dates passées : retirées du planning et des répétitions (date locale, pas UTC)
         const now = new Date();
