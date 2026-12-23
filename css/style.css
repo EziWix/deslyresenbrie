@@ -1712,3 +1712,21 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .reglement p { margin: 0; }
 .reglement ul { margin: 0; padding-left: 22px; list-style: disc; display: grid; gap: 5px; }
 @media (max-width: 520px) { .adh-form, .reglement { padding: 24px 18px; } }
+
+/* ---------- L'association : grand bouton « Nous rejoindre » à côté du projet ---------- */
+.projet-grille { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; }
+.projet-grille > * { min-width: 0; }
+.projet-grille .projet-texte { max-width: none; margin: 0; text-align: left; }
+.rejoindre-geant { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 12px; padding: 48px 28px; border-radius: 28px; text-align: center; color: #fff; background: linear-gradient(150deg, var(--red-hi, #ff5a62), var(--red) 45%, var(--red-sh)); box-shadow: 0 10px 0 #6d0a10, 0 26px 44px rgba(109, 10, 16, .28); transition: translate .2s, box-shadow .2s; }
+.rejoindre-geant:hover { translate: 0 -5px; box-shadow: 0 15px 0 #6d0a10, 0 34px 50px rgba(109, 10, 16, .32); }
+.rejoindre-geant:active { translate: 0 6px; box-shadow: 0 4px 0 #6d0a10; }
+.rejoindre-geant:focus-visible { outline: 4px solid #f2c14e; outline-offset: 5px; }
+.rejoindre-geant > * { position: relative; }
+.rejoindre-geant .rejoindre-note { position: absolute; right: -14px; top: -20px; font-size: 10rem; color: rgba(255, 255, 255, .1); rotate: 12deg; }
+.rejoindre-petit { font-weight: 700; }
+.rejoindre-geant strong { font: 400 clamp(2.1rem, 4.4vw, 3.3rem)/1.02 var(--font-title); text-transform: uppercase; }
+.rejoindre-texte { max-width: 300px; }
+.rejoindre-fleche { margin-top: 8px; padding: 14px 28px; border-radius: 999px; background: #fff; color: var(--red-sh); font-weight: 800; font-size: 1.1rem; }
+.rejoindre-geant:hover .rejoindre-fleche i { translate: 5px 0; }
+.rejoindre-fleche i { transition: translate .2s; margin-left: 4px; }
+@media (max-width: 900px) { .projet-grille { grid-template-columns: 1fr; gap: 34px; } .rejoindre-geant { padding: 38px 22px; } }
