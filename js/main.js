@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPubs();
     initPlayer();
     initContactForm();
+    initArticles();
     initGuestbook();
     initMarquee();
     initNotes();
@@ -614,6 +615,25 @@ function initWebForm(form, statusEl, { subject, ok }) {
             btn.innerHTML = label;
         }
     });
+}
+
+/* ---------- « On parle de nous » : l'article s'ouvre par-dessus la page ---------- */
+function initArticles() {
+    document.querySelectorAll('[data-article]').forEach(lien => lien.addEventListener('click', e => {
+        if (typeof HTMLDialogElement === 'undefined' || e.ctrlKey || e.metaKey) return;   // sinon : l'image s'ouvre normalement
+        e.preventDefault();
+        const d = document.createElement('dialog');
+        d.className = 'article-vue';
+        d.setAttribute('aria-label', lien.dataset.article);
+        d.innerHTML = '<button type="button" class="article-fermer" aria-label="Fermer"><i class="fas fa-xmark"></i></button><div class="article-defile"><picture><source media="(max-width: 760px)"><img></picture></div>';
+        const img = d.querySelector('img');
+        if (lien.dataset.tel) d.querySelector('source').srcset = lien.dataset.tel; else d.querySelector('source').remove();
+        img.src = lien.getAttribute('href'); img.alt = lien.dataset.article;
+        d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('.article-fermer')) d.close(); });
+        d.addEventListener('close', () => { d.remove(); lien.focus({ preventScroll: true }); });
+        document.body.append(d);
+        d.showModal();
+    }));
 }
 
 function initContactForm() {

@@ -1746,3 +1746,34 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .copier-iban { margin-top: 18px; }
 #tab-cotisation { scroll-margin-top: 110px; }
 .adh-niveau { display: flex; gap: 12px; align-items: center; justify-content: center; max-width: 760px; margin: 0 auto 22px; padding: 14px 18px; border-radius: 14px; background: rgba(227, 19, 31, .08); } .adh-niveau i { color: var(--red); }
+
+/* ---------- Accueil : « On parle de nous » ---------- */
+.presse { padding-top: 20px; }
+.presse-carte { display: grid; grid-template-columns: .8fr 1.2fr; max-width: 980px; margin: 0 auto; border-radius: 26px; overflow: hidden; background: var(--white); border: 2px solid var(--line); box-shadow: 0 7px 0 var(--cream-2), var(--shadow); }
+.presse-photo { position: relative; margin: 0; min-height: 100%; }
+.presse-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.presse-photo figcaption { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(14, 5, 7, .72); color: #fff; font-size: .76rem; }
+.presse-photo a { color: inherit; text-decoration: underline; }
+.presse-texte { padding: 36px; display: grid; gap: 16px; align-content: center; min-width: 0; }
+.presse-texte p { margin: 0; }
+.presse-source { font-weight: 700; font-size: .9rem; color: var(--red-sh); }
+.presse-texte h3 { font: 400 1.5rem/1.15 var(--font-title); }
+.presse-texte blockquote { margin: 0; padding-left: 18px; border-left: 4px solid var(--red); font-size: 1.15rem; font-weight: 600; line-height: 1.5; }
+.presse-chiffres { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.presse-chiffres li { padding: 12px 8px; border-radius: 14px; background: var(--cream); text-align: center; font-size: .82rem; color: var(--muted); }
+.presse-chiffres strong { display: block; font: 400 1.6rem/1.1 var(--font-title); color: var(--red); }
+.presse-note { font-size: .92rem; color: var(--muted); }
+.presse-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.article-vue { width: min(1100px, 100vw - 24px); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 18px; background: #fff; overflow: hidden; }
+.article-vue::backdrop { background: rgba(14, 5, 7, .88); }
+.article-defile { overflow: auto; margin-top: 60px; max-height: calc(100dvh - 84px); overscroll-behavior: contain; }
+.article-defile img { display: block; width: 100%; height: auto; }
+.article-fermer { position: absolute; z-index: 1; top: 7px; right: 10px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--red); color: #fff; font-size: 1.2rem; cursor: pointer; }
+@media (max-width: 760px) { .presse-carte { grid-template-columns: 1fr; } .presse-photo { min-height: 0; aspect-ratio: 4 / 3; } .presse-photo img { object-position: 50% 34%; } .presse-texte { padding: 24px 20px; } .presse-actions .btn { width: 100%; justify-content: center; } }
+.presse-mini { display: grid; grid-template-columns: 130px 1fr auto; gap: 24px; align-items: center; max-width: 980px; margin: 0 auto; padding: 16px 24px 16px 16px; border-radius: 24px; background: var(--white); border: 2px solid var(--line); box-shadow: 0 7px 0 var(--cream-2), var(--shadow); }
+.presse-mini img { width: 130px; height: 130px; object-fit: cover; object-position: 50% 34%; border-radius: 16px; }
+.presse-mini p { margin: 0; }
+.presse-mini blockquote { margin: 8px 0; font-size: 1.12rem; font-weight: 600; line-height: 1.45; }
+.presse-credit { font-size: .78rem; color: var(--muted); }
+.presse-credit a { color: inherit; text-decoration: underline; }
+@media (max-width: 760px) { .presse-mini { grid-template-columns: 84px 1fr; gap: 14px; padding: 14px; } .presse-mini img { width: 84px; height: 110px; } .presse-mini blockquote { font-size: 1rem; } .presse-mini .btn { grid-column: 1 / -1; justify-content: center; } }
