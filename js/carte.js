@@ -24,6 +24,8 @@
             <div class="carte-points"></div>
             <img class="carte-lyre" src="images/logo-mark.png" alt="" hidden>
             <button type="button" class="carte-tout" hidden><i class="fas fa-expand"></i> Toute la carte</button>
+            <div class="carte-zoom"><button type="button" data-zoom="0.6" aria-label="Zoomer"><i class="fas fa-plus"></i></button><button type="button" data-zoom="1.67" aria-label="Dézoomer"><i class="fas fa-minus"></i></button></div>
+            <div class="carte-aide" aria-hidden="true">Deux doigts pour déplacer la carte</div>
         </div>
         <div class="carte-infos"><div class="carte-fiche" aria-live="polite"></div>
             <button type="button" class="btn btn-primary carte-tour"></button>
@@ -31,7 +33,8 @@
     const $ = s => boite.querySelector(s);
     const vue = $('.carte-vue'), svg = $('.carte-fond'), points = $('.carte-points'), lyre = $('.carte-lyre');
 
-    let villes = [], choix = null, photos = [], tour = null;
+    let villes = [], choix = null, photos = [], tour = null, bouge = false;
+    const LARGE_MAX = 2200;   // dézoom maximal
     let cam = { x: 500, y: 300, w: 1000 };
 
     /* ---------- données ---------- */
@@ -83,7 +86,7 @@
         const pins = points.querySelectorAll('.carte-pin'), tiges = svg.querySelectorAll('.carte-tiges line');
         villes.forEach((v, i) => { v.el = pins[i]; v.tige = tiges[i]; v.txt = v.el.querySelector('.carte-nom'); });
         $('.carte-villes').innerHTML = villes.map(v => `<button type="button" class="carte-puce${v.joue ? ' joue' : ''}" data-v="${esc(v.nom)}">${esc(v.nom)}</button>`).join('');
-        if (!tour) cam = cadrage(choix);
+        if (!tour && !bouge) cam = cadrage(choix);
         placer(); fiche();
     }
     function cadrage(v) {
@@ -155,9 +158,10 @@
     }
     function marquer() {
         boite.querySelectorAll('[data-v]').forEach(e => e.classList.toggle('actif', e.dataset.v === choix?.nom));
-        $('.carte-tout').hidden = !choix || !!tour;
+        $('.carte-tout').hidden = !(choix || bouge) || !!tour;
     }
     function choisir(v, { bouger = true } = {}) {
+        if (bouger) bouge = false;
         choix = v; marquer(); fiche();
         if (bouger) glisser(cadrage(v), 900);
     }
@@ -229,8 +233,77 @@
         choisir(v && v !== choix ? v : null);
         if (el?.classList.contains('carte-puce') && vue.getBoundingClientRect().top < 60) vue.scrollIntoView({ block: 'center', behavior: CALME ? 'auto' : 'smooth' });
     });
+
+    /* ---------- zoomer, dézoomer, déplacer à la main ---------- */
+    const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+    const LIMITES = svg.querySelector('.carte-dep').parentNode.getBBox();
+    const borner = c => {
+        const w = borne(c.w, 110, LARGE_MAX);
+        return { w, x: borne(c.x, LIMITES.x, LIMITES.x + LIMITES.width), y: borne(c.y, LIMITES.y, LIMITES.y + LIMITES.height) };
+    };
+    function main() {   // l'utilisateur prend la main : tout mouvement automatique s'arrête
+        cancelAnimationFrame(anim);
+        if (tour) finTour();
+        bouge = true; marquer();
+    }
+    // zoom qui garde sous le doigt (ou la souris) l'endroit visé
+    function zoomer(f, px = vue.clientWidth / 2, py = vue.clientHeight / 2, dx = 0, dy = 0) {
+        const W = vue.clientWidth, k = W / cam.w, w = borne(cam.w * f, 110, LARGE_MAX), k2 = W / w;
+        const ox = px - W / 2, oy = py - vue.clientHeight / 2;
+        return borner({ w, x: cam.x + ox / k - (ox + dx) / k2, y: cam.y + oy / k - (oy + dy) / k2 });
+    }
+    $('.carte-zoom').addEventListener('click', e => {
+        const b = e.target.closest('[data-zoom]');
+        if (!b) return;
+        main(); glisser(zoomer(+b.dataset.zoom), 300);
+    });
+    vue.addEventListener('wheel', e => {   // Ctrl + molette ou pincement du pavé tactile ; la molette seule fait défiler la page
+        if (!e.ctrlKey) return;
+        e.preventDefault(); main();
+        const c = vue.getBoundingClientRect();
+        cam = zoomer(Math.exp(borne(e.deltaY, -60, 60) * .008), e.clientX - c.left, e.clientY - c.top); placer();
+    }, { passive: false });
+    // souris : on attrape la carte
+    let prise = null, glisse = false;
+    vue.addEventListener('pointerdown', e => {
+        glisse = false;
+        if (e.pointerType !== 'mouse' || e.button || e.target.closest('.carte-zoom, .carte-tout')) return;
+        prise = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', e => {
+        if (!prise || e.pointerType !== 'mouse') return;
+        const dx = e.clientX - prise.x, dy = e.clientY - prise.y;
+        if (!glisse && Math.hypot(dx, dy) < 5) return;
+        if (!glisse) { glisse = true; main(); vue.classList.add('prise'); }
+        prise = { x: e.clientX, y: e.clientY };
+        cam = zoomer(1, undefined, undefined, dx, dy); placer();
+    });
+    const lacher = () => { prise = null; vue.classList.remove('prise'); };
+    window.addEventListener('pointerup', lacher); window.addEventListener('pointercancel', lacher);
+    vue.addEventListener('click', e => { if (glisse) { glisse = false; e.stopPropagation(); } }, true);
+    vue.addEventListener('dragstart', e => e.preventDefault());
+    // téléphone : deux doigts zooment et déplacent, un seul doigt fait défiler la page
+    let doigts = null, depart = null, aide = 0;
+    const lire = t => { const c = vue.getBoundingClientRect(); return { x: (t[0].clientX + t[1].clientX) / 2 - c.left, y: (t[0].clientY + t[1].clientY) / 2 - c.top, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1 }; };
+    vue.addEventListener('touchstart', e => {
+        depart = e.touches.length === 1 ? e.touches[0] : null;
+        if (e.touches.length === 2) { e.preventDefault(); main(); doigts = lire(e.touches); vue.classList.remove('aide'); }
+    }, { passive: false });
+    vue.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && doigts) {
+            e.preventDefault();
+            const n = lire(e.touches);
+            cam = zoomer(doigts.d / n.d, doigts.x, doigts.y, n.x - doigts.x, n.y - doigts.y); placer();
+            doigts = n;
+        } else if (depart && Math.abs(e.touches[0].clientX - depart.clientX) > 24) {
+            depart = null; vue.classList.add('aide'); clearTimeout(aide); aide = setTimeout(() => vue.classList.remove('aide'), 1600);
+        }
+    }, { passive: false });
+    vue.addEventListener('touchend', e => { if (e.touches.length < 2) doigts = null; });
+    vue.addEventListener('gesturestart', e => e.preventDefault());
+
     let large = 0;
-    new ResizeObserver(() => { if (vue.clientWidth === large) return; large = vue.clientWidth; if (!tour) cam = cadrage(choix); placer(); }).observe(vue);
+    new ResizeObserver(() => { if (vue.clientWidth === large) return; large = vue.clientWidth; if (!tour) { bouge = false; cam = cadrage(choix); marquer(); } placer(); }).observe(vue);
     new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); boite.classList.add('vue'); } }, { threshold: .25 }).observe(vue);
 
     window.DLBCarte = preparer;   // rappelé par main.js quand l'agenda change

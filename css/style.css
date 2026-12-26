@@ -1816,6 +1816,13 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .carte-lyre { position: absolute; left: -25px; top: -78px; width: 50px; height: auto; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
 .carte-lyre[hidden], .carte-tout[hidden] { display: none; }
 .carte-tout { position: absolute; left: 14px; top: 14px; z-index: 5; padding: 10px 15px; border: 0; border-radius: 999px; background: var(--white); color: var(--text); font: 700 .84rem var(--font-body); cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.carte-vue { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.carte-vue.prise, .carte-vue.prise .carte-pin { cursor: grabbing; }
+.carte-zoom { position: absolute; right: 14px; bottom: 14px; z-index: 5; display: grid; border-radius: 14px; overflow: hidden; background: var(--white); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.carte-zoom button { width: 44px; height: 44px; border: 0; background: none; color: var(--text); font-size: 1rem; cursor: pointer; touch-action: manipulation; }
+.carte-zoom button + button { border-top: 1px solid var(--line); } .carte-zoom button:hover { background: var(--cream); }
+.carte-aide { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; z-index: 4; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, .75); color: #fff; font-size: .8rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.carte-vue.aide .carte-aide { opacity: 1; }
 .carte-infos { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; min-width: 0; max-height: 540px; overflow: auto; }
 .carte-fiche { flex: 1; }
 .carte-fiche h3 { font: 400 1.35rem/1.2 var(--font-title); margin: 0 0 12px; } .carte-fiche h3 i { color: var(--red); }
