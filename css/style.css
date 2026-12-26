@@ -1777,3 +1777,72 @@ a.pub-visuel[href]:hover img { transform: scale(1.04); }
 .presse-credit { font-size: .78rem; color: var(--muted); }
 .presse-credit a { color: inherit; text-decoration: underline; }
 @media (max-width: 760px) { .presse-mini { grid-template-columns: 84px 1fr; gap: 14px; padding: 14px; } .presse-mini img { width: 84px; height: 110px; } .presse-mini blockquote { font-size: 1rem; } .presse-mini .btn { grid-column: 1 / -1; justify-content: center; } }
+
+/* ---------- Lecteur : barres et projecteurs (js/lecteur-anime.js) ---------- */
+.player-main { position: relative; isolation: isolate; }
+.player-lumieres { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.player-scene { flex: 1 1 auto; min-height: 120px; max-height: 200px; }
+.player-play { box-shadow: 0 5px 0 var(--red-sh), 0 0 calc(var(--coup, 0) * 46px) calc(var(--coup, 0) * 9px) rgba(255, 90, 99, .75); }
+
+/* ---------- Agenda : carte des concerts (js/carte.js) ---------- */
+.carte { display: grid; grid-template-columns: 1.55fr 1fr; border-radius: 26px; overflow: hidden; background: var(--white); border: 2px solid var(--line); box-shadow: 0 7px 0 var(--cream-2), var(--shadow); }
+.carte-vue { position: relative; height: 540px; overflow: hidden; background: radial-gradient(90% 80% at 50% 40%, #3a161d, var(--ink)); scroll-margin-top: var(--header-h); }
+.carte-fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.carte-fond path, .carte-fond line { vector-effect: non-scaling-stroke; }
+.carte-dep { fill: rgba(255, 244, 241, .045); stroke: rgba(255, 244, 241, .2); stroke-width: 1; stroke-linejoin: round; }
+.carte-dep.ici { fill: rgba(255, 90, 99, .13); stroke: rgba(255, 120, 126, .6); stroke-width: 1.6; }
+.carte-commune { fill: rgba(255, 211, 120, .22); stroke: rgba(255, 211, 120, .8); stroke-width: 1.2; transition: fill .4s; }
+.carte-commune.joue { fill: rgba(255, 90, 99, .35); stroke: var(--red-hi); }
+.carte-commune.actif { fill: rgba(255, 90, 99, .7); }
+.carte-tiges line { stroke: #fff; stroke-width: 1.5; opacity: .7; }
+.carte-route { fill: none; stroke: #ffd378; stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; }
+.carte-points > * { position: absolute; left: 0; top: 0; }
+.carte-repere { width: 0; display: flex; justify-content: center; white-space: nowrap; line-height: 0; font-size: .74rem; font-weight: 600; letter-spacing: .03em; color: rgba(255, 244, 241, .55); transition: opacity .25s; }
+.cache { opacity: 0; }
+.carte-base { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; display: grid; place-items: center; background: var(--cream); color: var(--red); font-size: .6rem; }
+.carte-base[hidden] { display: none; }
+.carte-pin { width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; z-index: 1; }
+.carte-pin.actif, .carte-pin:hover, .carte-pin:focus-visible { z-index: 3; }
+.carte-goutte { position: absolute; left: 0; bottom: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50% 50% 50% 3px; rotate: -45deg; transform-origin: 0 100%; background: #ffd378; color: var(--ink); font-size: .74rem; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); transition: scale .25s var(--ease); opacity: 0; }
+.carte-goutte i { rotate: 45deg; }
+.carte-goutte b { position: absolute; right: -9px; top: 3px; rotate: 45deg; min-width: 17px; height: 17px; border-radius: 9px; background: #fff; color: var(--red-sh); font-size: .68rem; line-height: 17px; }
+.carte-pin.joue .carte-goutte { background: var(--red); color: #fff; }
+.carte-pin:hover .carte-goutte, .carte-pin:focus-visible .carte-goutte, .carte-pin.actif .carte-goutte { scale: 1.28; }
+.carte-pin:focus-visible { outline: none; } .carte-pin:focus-visible .carte-goutte { outline: 3px solid #fff; }
+.carte.vue .carte-goutte { opacity: 1; animation: carte-tombe .6s var(--ease) calc(var(--i) * .09s) backwards; }
+@keyframes carte-tombe { from { opacity: 0; translate: 0 -70px; } }
+.carte-nom { position: absolute; top: 2px; left: 0; translate: -50% 0; white-space: nowrap; font-size: .76rem; font-weight: 700; color: #fff; text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 6px var(--ink); transition: opacity .25s; }
+.carte-pin:hover .carte-nom { opacity: 1; }
+.carte-lyre { position: absolute; left: -25px; top: -78px; width: 50px; height: auto; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
+.carte-lyre[hidden], .carte-tout[hidden] { display: none; }
+.carte-tout { position: absolute; left: 14px; top: 14px; z-index: 5; padding: 10px 15px; border: 0; border-radius: 999px; background: var(--white); color: var(--text); font: 700 .84rem var(--font-body); cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.carte-infos { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; min-width: 0; max-height: 540px; overflow: auto; }
+.carte-fiche { flex: 1; }
+.carte-fiche h3 { font: 400 1.35rem/1.2 var(--font-title); margin: 0 0 12px; } .carte-fiche h3 i { color: var(--red); }
+.carte-fiche p { margin: 0 0 12px; color: var(--muted); }
+.carte-fiche ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.carte-date { display: grid; gap: 4px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.carte-date small { color: var(--muted); }
+.carte-etat { padding: 2px 10px; border-radius: 999px; background: #ffe6b5; color: #6b4600; font-size: .74rem; font-weight: 700; }
+.carte-etat.joue { background: #fde0e1; color: var(--red-sh); }
+.carte-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; margin-top: 8px; }
+.carte-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; display: block; }
+.carte-lien { font-weight: 700; color: var(--red-sh); padding: 6px 0; }
+.carte-legende { display: flex; gap: 18px; font-size: .86rem; }
+.carte-legende i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ffc24d; margin-right: 4px; } .carte-legende .joue i { background: var(--red); }
+.carte-tour { justify-content: center; }
+.carte-villes { display: flex; flex-wrap: wrap; gap: 7px; }
+.carte-puce { padding: 7px 12px; border-radius: 999px; border: 1.5px solid #e9b957; background: none; color: var(--text); font: 600 .8rem var(--font-body); cursor: pointer; }
+.carte-puce.joue { border-color: rgba(227, 19, 31, .45); } .carte-puce:hover { background: var(--cream); }
+.carte-puce.actif { background: var(--red); border-color: var(--red); color: #fff; }
+@media (max-width: 860px) { .carte { grid-template-columns: 1fr; } .carte-vue { height: 350px; } .carte-infos { max-height: none; padding: 22px 18px; } }
+
+/* ---------- Décors de saison (js/saisons.js) ---------- */
+.saison-guirlande { position: absolute; left: 20px; right: 20px; bottom: -14px; height: 20px; pointer-events: none; }
+.saison-guirlande .fil { position: absolute; left: 0; top: 4px; overflow: visible; }
+.saison-guirlande span { position: absolute; top: 7px; translate: -50% 0; transform-origin: 50% 0; animation: saison-balance 2.6s ease-in-out var(--d) infinite alternate; }
+.saison-guirlande span svg { display: block; }
+.saison-guirlande b { display: block; width: 10px; height: 12px; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 12px 4px rgba(255, 196, 84, .8); }
+@keyframes saison-balance { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+.saison-message i { color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .saison-guirlande span, .carte.vue .carte-goutte { animation: none; } }

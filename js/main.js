@@ -108,6 +108,7 @@ function agendaDepuisTexte(texte) {
 }
 function reafficherAgenda() {
     renderEvents();
+    window.DLBCarte?.();
     document.querySelectorAll('[data-stat][data-count]').forEach(el => { el.textContent = (el.dataset.prefix || '') + el.dataset.count + (el.dataset.suffix || ''); });
     initReveal();
 }

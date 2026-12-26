@@ -103,7 +103,26 @@ const CLASSEMENT_URL = "https://script.google.com/macros/s/AKfycbzGCCoLnuYByTmV8
 */
 const NOTIFS_CLE = "BHwkADUN96EVONHv7QAoR75N1jjr3HdYjpJt7Si3EPlRle-9kRxKCrSndlsyWcFRwfbodAw60zYYdPe1D35zEUA";
 /*
-   Mode Noël : neige, guirlande lumineuse, bonnet sur la lyre, message de fêtes
-   et version enneigée du jeu. Mettre false pour le retirer (après les fêtes).
+   Décor de saison, choisi tout seul d'après la date :
+   - noel      : du 1er décembre au 6 janvier (neige, guirlande, lyre de Noël, jeu enneigé)
+   - printemps : du 20 mars au 17 juin (pétales et fleurs)
+   - musique   : du 18 au 22 juin, Fête de la musique (confettis et fanions)
+   - ete       : du 23 juin au 21 septembre (lucioles et guinguette)
+   - automne   : du 22 septembre au 30 novembre (feuilles)
+   - le reste de l'hiver : aucun décor
+   Pour forcer un décor, écrire son nom dans SAISON_FORCEE ('aucun' = pas de décor) ; vide = automatique.
+   Pour en voir un avant l'heure : ajouter ?saison=printemps à l'adresse du site.
 */
-const MODE_NOEL = true;
+const SAISON_FORCEE = "";
+const SAISON = (() => {
+    const voulue = new URLSearchParams(location.search).get('saison') || SAISON_FORCEE;
+    if (voulue) return voulue;
+    const d = new Date(), j = (d.getMonth() + 1) * 100 + d.getDate();   // 25 décembre = 1225
+    if (j >= 1201 || j <= 106) return 'noel';
+    if (j < 320) return '';
+    if (j < 618) return 'printemps';
+    if (j <= 622) return 'musique';
+    if (j < 922) return 'ete';
+    return 'automne';
+})();
+const MODE_NOEL = SAISON === 'noel';

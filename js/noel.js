@@ -1,7 +1,7 @@
 /* =========================================================
    Mode Noël : neige, guirlande lumineuse sur l'en-tête,
    logo de Noël à la place de la lyre, petit message dans l'accueil.
-   S'active avec MODE_NOEL = true dans js/data.js.
+   S'active tout seul du 1er décembre au 6 janvier (SAISON dans js/data.js).
    ========================================================= */
 (() => {
     if (typeof MODE_NOEL === 'undefined' || !MODE_NOEL) return;
